@@ -6,6 +6,7 @@
 - caelestia/ - Caelestia shell config
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
+- ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
 - vim/ - Vim config (.vimrc)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
 - zsh/ - Zsh config
@@ -67,87 +68,28 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 
 > **Note:** Standard Vim commands (`y` to yank, `p` to paste, `d` to delete) also sync automatically to the system clipboard via `clipboard = "unnamedplus"`.
 
-### Cross-Platform Clipboard Support
-
-The configuration automatically detects the platform and configures native clipboard integration:
-
-- **macOS**: `pbcopy` / `pbpaste`
-- **Linux (Wayland / Caelestia)**: `wl-copy` / `wl-paste` (via `wl-clipboard`)
-- **Remote SSH Sessions**: Native **OSC 52** ANSI escape sequences (syncs yanks directly back to your local client machine's clipboard over SSH without needing X11/Wayland forwarding)
-
-### Plugin Management & Treesitter Commands
-
-| Command | Description |
-| :--- | :--- |
-| `:Lazy` | Open the `lazy.nvim` plugin manager dashboard (install, update, clean) |
-| `:Lazy update` | Update all plugins |
-| `:Lazy sync` | Synchronize installed plugins with `lazy-lock.json` |
-| `:TSUpdate` | Update Treesitter syntax highlighting parsers |
-| `:TSInstall <lang>` | Install Treesitter parser for a specific language (e.g. `:TSInstall rust`) |
-
-### Key Settings & Defaults
-
-- **Theme**: Tokyo Night (`style = "night"`, italic comments) with matching `lualine` statusline
-- **Indentation**: 2 spaces (`tabstop=2`, `shiftwidth=2`, `expandtab=true`)
-- **Searching**: Smart case (`ignorecase = true`, `smartcase = true` — case-insensitive unless uppercase letters are used)
-- **Context**: 10 lines of vertical context padding preserved when scrolling (`scrolloff = 10`)
-
 ## Installation
 
-### Ubuntu
+### apt (Debian, Ubuntu)
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-apt.sh)"
 ```
 
-### Amazon Linux (2023)
+### dnf (Fedora, Amazon Linux 2023)
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-dnf.sh)"
 ```
 
-
-## Agent Instructions
-
-`agents/AGENTS.md` is the single source of global instructions for every coding agent: code, comments and Markdown, verification, working with me, git (including no AI attribution), and commits and PRs. `agents/link.sh` (or `link.ps1` on Windows) symlinks it into each CLI's global path:
-
-| CLI | Linked path |
-| :--- | :--- |
-| Claude Code | `~/.claude/CLAUDE.md` (or `$CLAUDE_CONFIG_DIR/CLAUDE.md`) |
-| Antigravity (`agy`) | `~/.gemini/AGENTS.md` |
-| Codex | `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) |
-| Omnigent | Nothing extra: it launches the CLIs above, which load their own file |
-
-They also turn off Claude Code's built-in commit/PR attribution in `~/.claude/settings.json`, since `AGENTS.md` forbids AI co-author lines and "Generated with" notes. The scripts are safe to re-run. Any existing file you wrote yourself is backed up as `<file>.bak.<timestamp>` before it is replaced.
-
-### Setup
-
-**Ubuntu / Amazon Linux:** the install scripts above already run `agents/link.sh`.
-
-**macOS, WSL, or a remote server (instructions only, no full install):**
+### brew (macOS)
 
 ```bash
-git clone https://github.com/jaimexu8/dotfiles.git ~/dotfiles   # skip if already cloned
-~/dotfiles/agents/link.sh
+bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-brew.sh)"
 ```
 
-**Windows (PowerShell):** turn on Developer Mode first (Settings > System > For developers) so symlinks work without admin rights.
-
-```powershell
-git clone https://github.com/jaimexu8/dotfiles.git $HOME\dotfiles
-powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\agents\link.ps1
-```
-
-Without Developer Mode, the script falls back to copying the file. In that case, re-run it after every pull.
-
-WSL and Windows have separate home directories. Run `link.sh` inside WSL and `link.ps1` on Windows to cover both.
-
-### Syncing
-
-Edit `~/dotfiles/agents/AGENTS.md`, then commit and push. On every other machine:
+### pacman (Arch)
 
 ```bash
-git -C ~/dotfiles pull
+bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-pacman.sh)"
 ```
-
-The symlinks make the change live right away, and new agent sessions pick it up. Only re-run `link.sh` / `link.ps1` when you add a new machine, a new CLI, or (on Windows) you are using the copy fallback.
