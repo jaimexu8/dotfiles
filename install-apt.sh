@@ -36,9 +36,7 @@ fi
 
 cd ~/dotfiles
 
-mkdir -p ~/.config
-stow --adopt git nvim vim zsh
-git restore .
+./stow.sh
 
 ./agents/link.sh
 
