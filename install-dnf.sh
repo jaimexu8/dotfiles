@@ -19,9 +19,17 @@ $SUDO dnf update -y
 $SUDO dnf install -y spal-release
 $SUDO dnf makecache
 $SUDO dnf groupinstall -y "Development Tools"
-$SUDO dnf install -y git zsh vim util-linux-user stow ripgrep curl tar gzip wl-clipboard nodejs python3 python3-pip
+$SUDO dnf install -y git zsh vim util-linux-user stow ripgrep curl tar gzip wl-clipboard python3 python3-pip
 
-$SUDO npm install -g neovim tree-sitter-cli
+export NVM_DIR="$HOME/.nvm"
+NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')
+curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | PROFILE=/dev/null bash
+\. "$NVM_DIR/nvm.sh"
+nvm install --lts
+nvm alias default 'lts/*'
+nvm use default
+
+npm install -g neovim tree-sitter-cli
 python3 -m pip install --user pynvim
 
 curl -LO "https://github.com/neovim/neovim/releases/latest/download/${NVIM_RELEASE}.tar.gz"

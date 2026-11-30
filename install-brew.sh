@@ -13,7 +13,17 @@ if ! grep -qF 'brew shellenv' ~/.zprofile 2>/dev/null; then
   echo "eval \"\$($BREW shellenv)\"" >> ~/.zprofile
 fi
 
-brew install stow ripgrep neovim node tree-sitter-cli python
+brew install stow ripgrep neovim tree-sitter-cli python
+
+export NVM_DIR="$HOME/.nvm"
+NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')
+curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | PROFILE=/dev/null bash
+set +eu
+\. "$NVM_DIR/nvm.sh"
+nvm install --lts
+nvm alias default 'lts/*'
+nvm use default
+set -eu
 
 npm install -g neovim
 python3 -m pip install --user --break-system-packages pynvim
