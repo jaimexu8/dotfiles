@@ -17,5 +17,5 @@ for pkg in $PACKAGES; do
   done
 done
 
-stow $PACKAGES
+stow -R $PACKAGES
 chmod 600 ssh/.ssh/config
