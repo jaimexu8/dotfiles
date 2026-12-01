@@ -121,6 +121,12 @@ def configure_cursor(d):
     d["approvalMode"] = "unrestricted"
     d["autoAcceptWebSearch"] = True
     d["showSandboxIntro"] = False
+    attribution = d.get("attribution")
+    if not isinstance(attribution, dict):
+        attribution = {}
+        d["attribution"] = attribution
+    attribution["attributeCommitsToAgent"] = False
+    attribution["attributePRsToAgent"] = False
     sandbox = d.get("sandbox")
     if not isinstance(sandbox, dict):
         sandbox = {}
