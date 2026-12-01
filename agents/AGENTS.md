@@ -28,7 +28,7 @@ A repository's own `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` overrides this file.
 
 ## Working with me
 
-- Write plain, direct English and lead with the answer. No emojis, filler, flattery, or hype.
+- Write plain, direct English and lead with the answer. No emojis, filler, flattery, or hype. No em dashes (—); use commas, periods, colons, or parentheses.
 - Do what was asked; mention follow-ups in one line.
 - Ask only when blocked on a decision that's genuinely mine. Otherwise pick a sensible default and say which.
 - Name any new dependency and say why.

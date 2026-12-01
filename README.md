@@ -42,12 +42,12 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 
 ## Shell
 
-- **Prompt** — Rosé Pine Moon colors with git branch; `*` when the worktree is dirty
-- **Listings** — `ls` / `ll` / `la` / `lt` use `eza` when installed (falls back to system `ls`)
-- **Plugins** — zsh-autosuggestions + zsh-syntax-highlighting when present
-- **`usage`** — side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
-- **`yank <file>`** — copy a file to the clipboard over SSH via OSC 52
-- **Mounts** — `mxinu` / `uxinu` (Xinu), `mmoth` / `umoth` (moth) via sshfs
+- **Prompt**: Rosé Pine Moon colors with git branch; `*` when the worktree is dirty
+- **Listings**: `ls` / `ll` / `la` / `lt` use `eza` when installed (falls back to system `ls`)
+- **Plugins**: zsh-autosuggestions + zsh-syntax-highlighting when present
+- **`usage`**: side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
+- **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
+- **Mounts**: `mxinu` / `uxinu` (Xinu), `mmoth` / `umoth` (moth) via sshfs
 
 Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
 
@@ -74,7 +74,7 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 | `Ctrl + Shift + W` | `Cmd + W` | Close tab |
 | `Leader` + `n` / `Leader` + `p` | `Leader` + `n` / `Leader` + `p` | Next / Previous tab |
 | `Alt + 1` .. `Alt + 9` | `Cmd + 1` .. `Cmd + 9` | Switch to tab 1-9 |
-| — | `Cmd + Shift + {` / `}` | Previous / Next tab |
+| - | `Cmd + Shift + {` / `}` | Previous / Next tab |
 
 ### Clipboard, Search & Navigation
 
