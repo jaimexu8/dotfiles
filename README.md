@@ -9,7 +9,47 @@
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
 - vim/ - Vim config (.vimrc)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
-- zsh/ - Zsh config
+- zsh/ - Zsh config (prompt, aliases, `dotupdate`, `usage`, mounts)
+- update.sh - Pull, restow, sync agent links, and install missing shell packages
+- stow.sh - Symlink the stowed packages into `$HOME`
+
+## Updating
+
+From any machine with this repo at `~/dotfiles`:
+
+```bash
+dotupdate
+```
+
+That runs `~/dotfiles/update.sh`, which:
+
+1. `git pull --ff-only` (skip with `--no-pull` if you have local commits/work)
+2. Restows configs via `stow.sh`
+3. Refreshes agent instruction links (`agents/link.sh`)
+4. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/pacman/dnf
+5. Relinks WezTerm / Caelestia when those tools are present
+6. Optionally restores Neovim plugins (`--nvim`, or automatically when `lazy-lock.json` changed)
+
+Useful flags:
+
+| Flag | Effect |
+| :--- | :--- |
+| `--no-pull` | Skip `git pull` (restow / package sync only) |
+| `--no-packages` | Skip installing shell packages |
+| `--nvim` | Force `Lazy! restore` |
+
+After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh changes. Reload WezTerm with `Cmd+R` / restart if its config changed.
+
+## Shell
+
+- **Prompt** — Rosé Pine Moon colors with git branch; `*` when the worktree is dirty
+- **Listings** — `ls` / `ll` / `la` / `lt` use `eza` when installed (falls back to system `ls`)
+- **Plugins** — zsh-autosuggestions + zsh-syntax-highlighting when present
+- **`usage`** — side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
+- **`yank <file>`** — copy a file to the clipboard over SSH via OSC 52
+- **Mounts** — `mxinu` / `uxinu` (Xinu), `mmoth` / `umoth` (moth) via sshfs
+
+Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
 
 ## WezTerm Hotkeys
 
@@ -69,6 +109,8 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 > **Note:** Standard Vim commands (`y` to yank, `p` to paste, `d` to delete) also sync automatically to the system clipboard via `clipboard = "unnamedplus"`.
 
 ## Installation
+
+First-time setup on a machine. Afterward, keep it current with `dotupdate` (see **Updating** above).
 
 ### apt (Debian, Ubuntu)
 
