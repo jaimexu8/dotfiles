@@ -19,7 +19,8 @@ $SUDO dnf update -y
 $SUDO dnf install -y spal-release
 $SUDO dnf makecache
 $SUDO dnf groupinstall -y "Development Tools"
-$SUDO dnf install -y git zsh vim util-linux-user stow ripgrep curl tar gzip wl-clipboard python3 python3-pip
+$SUDO dnf install -y git zsh vim util-linux-user stow ripgrep curl tar gzip xz wl-clipboard python3 python3-pip fontconfig
+$SUDO dnf install -y google-noto-color-emoji-fonts || $SUDO dnf install -y google-noto-emoji-color-fonts
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')
@@ -36,6 +37,13 @@ curl -LO "https://github.com/neovim/neovim/releases/latest/download/${NVIM_RELEA
 $SUDO tar -C /opt -xzf "${NVIM_RELEASE}.tar.gz"
 $SUDO ln -sf "/opt/${NVIM_RELEASE}/bin/nvim" /usr/local/bin/nvim
 rm "${NVIM_RELEASE}.tar.gz"
+
+for FONT in Hack NerdFontsSymbolsOnly; do
+  mkdir -p "$HOME/.local/share/fonts/$FONT"
+  curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/${FONT}.tar.xz" \
+    | tar -xJf - -C "$HOME/.local/share/fonts/$FONT" --wildcards '*.ttf'
+done
+fc-cache -f
 
 if [ ! -d "$HOME/dotfiles" ]; then
   git clone https://github.com/jaimexu8/dotfiles.git ~/dotfiles

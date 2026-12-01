@@ -14,6 +14,7 @@ if ! grep -qF 'brew shellenv' ~/.zprofile 2>/dev/null; then
 fi
 
 brew install stow ripgrep neovim tree-sitter-cli python
+brew install --cask font-hack-nerd-font font-symbols-only-nerd-font
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')

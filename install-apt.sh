@@ -18,7 +18,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 $SUDO apt update
-$SUDO apt install -y git zsh vim stow ripgrep curl tar ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv
+$SUDO apt install -y git zsh vim stow ripgrep curl tar xz-utils ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv fontconfig fonts-noto-color-emoji
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')
@@ -35,6 +35,13 @@ curl -LO "https://github.com/neovim/neovim/releases/latest/download/${NVIM_RELEA
 $SUDO tar -C /opt -xzf "${NVIM_RELEASE}.tar.gz"
 $SUDO ln -sf "/opt/${NVIM_RELEASE}/bin/nvim" /usr/local/bin/nvim
 rm "${NVIM_RELEASE}.tar.gz"
+
+for FONT in Hack NerdFontsSymbolsOnly; do
+  mkdir -p "$HOME/.local/share/fonts/$FONT"
+  curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/${FONT}.tar.xz" \
+    | tar -xJf - -C "$HOME/.local/share/fonts/$FONT" --wildcards '*.ttf'
+done
+fc-cache -f
 
 if [ ! -d "$HOME/dotfiles" ]; then
   git clone https://github.com/jaimexu8/dotfiles.git ~/dotfiles
