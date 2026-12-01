@@ -18,7 +18,8 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 $SUDO apt update
-$SUDO apt install -y git zsh vim stow ripgrep curl tar xz-utils ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv fontconfig fonts-noto-color-emoji
+$SUDO apt install -y git zsh vim stow ripgrep curl tar xz-utils ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv fontconfig fonts-noto-color-emoji zsh-autosuggestions zsh-syntax-highlighting
+$SUDO apt install -y eza || true
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')

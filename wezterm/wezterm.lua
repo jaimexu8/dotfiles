@@ -49,9 +49,14 @@ config.inactive_pane_hsb = {
   brightness = 0.6,
 }
 
--- Theme-matched colors for splits and tab bar
+-- Theme-matched colors for cursor, selection, splits, and tab bar
 config.colors = {
-  split = "#393552", -- Muted border matching Rosé Pine Moon
+  cursor_bg = "#ea9a97", -- rose
+  cursor_fg = "#232136", -- base
+  cursor_border = "#ea9a97",
+  selection_fg = "#e0def4", -- text
+  selection_bg = "#393552", -- overlay
+  split = "#393552", -- muted border matching Rosé Pine Moon
   tab_bar = {
     background = "rgba(0, 0, 0, 0)", -- Transparent tab bar background
     new_tab = {
@@ -74,13 +79,17 @@ config.window_padding = {
 }
 
 -- Window decorations:
--- - macOS: Integrated buttons puts native traffic lights cleanly inside the tab bar
--- - Windows: Integrated buttons embeds minimize/maximize/close into the tab bar
--- - Linux: Borderless with resize handles (clean for GNOME, KDE, and Tiling WMs like Hyprland/i3)
+-- - macOS/Windows: INTEGRATED_BUTTONS draws traffic lights into the tab bar
+-- - Linux: Borderless with resize handles (GNOME, KDE, Hyprland/i3)
+-- Keep the tab bar visible on macOS/Windows whenever buttons are integrated;
+-- hiding it leaves the controls floating over the first rows of terminal text.
 if is_mac or is_windows then
   config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
+  config.enable_tab_bar = true
+  config.hide_tab_bar_if_only_one_tab = false
 else
   config.window_decorations = "RESIZE"
+  config.hide_tab_bar_if_only_one_tab = true
 end
 
 --------------------------------------------------------------------------------
@@ -111,7 +120,6 @@ config.line_height = 1.15
 -- 4. TAB BAR CONFIGURATION & AESTHETICS
 --------------------------------------------------------------------------------
 config.use_fancy_tab_bar = false
-config.hide_tab_bar_if_only_one_tab = true
 config.tab_max_width = 36
 config.tab_bar_at_bottom = false
 

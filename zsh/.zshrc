@@ -6,9 +6,24 @@ if command -v fastfetch &> /dev/null; then
 fi
 
 # ==========================================
-# PROMPT CONFIGURATION
+# PROMPT CONFIGURATION (Rosé Pine Moon)
 # ==========================================
-PROMPT='%n@%m %~ %# '
+setopt PROMPT_SUBST
+
+_prompt_git() {
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return
+  local branch
+  branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) \
+    || branch=$(git rev-parse --short HEAD 2>/dev/null) \
+    || return
+  local dirty=
+  if ! git diff --quiet --ignore-submodules HEAD -- 2>/dev/null; then
+    dirty='%F{#eb6f92}*%f'
+  fi
+  print -n " %F{#3e8fb0}${branch}%f${dirty}"
+}
+
+PROMPT='%F{#c4a7e7}%n%f%F{#6e6a86}@%m%f %F{#9ccfd8}%~%f$(_prompt_git) %F{#6e6a86}%#%f '
 
 # ==========================================
 # ALIASES
@@ -17,12 +32,15 @@ PROMPT='%n@%m %~ %# '
 alias ..="cd .."
 alias ...="cd ../.."
 
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  # macOS aliases (BSD ls)
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --group-directories-first --icons=auto'
+  alias ll='eza -lah --group-directories-first --icons=auto --git'
+  alias la='eza -la --group-directories-first --icons=auto'
+  alias lt='eza --tree --level=2 --icons=auto --group-directories-first'
+elif [[ "$OSTYPE" == "darwin"* ]]; then
   alias ls="ls -G"
   alias ll="ls -lah -G"
 else
-  # Linux aliases (GNU ls)
   alias ls="ls --color=auto"
   alias ll="ls -lah --color=auto"
 fi
@@ -213,7 +231,34 @@ usage() {
       rm -f "$tmux_dir/$1" 2>/dev/null || true
     }
 
+    local use_color_out=0 use_color_err=0
+    if [ -z "${NO_COLOR:-}" ]; then
+      [ -t 1 ] && use_color_out=1
+      [ -t 2 ] && use_color_err=1
+    fi
+
+    local C_RESET="" C_DIM="" C_BOLD="" C_CLAUDE="" C_AGY="" C_GREEN="" C_YELLOW="" C_RED="" C_FETCH="" C_SPIN=""
+    if [ "$use_color_out" -eq 1 ] || [ "$use_color_err" -eq 1 ]; then
+      C_RESET=$'\033[0m'
+      C_DIM=$'\033[2m'
+      C_BOLD=$'\033[1m'
+      C_CLAUDE=$'\033[38;5;215m'
+      C_AGY=$'\033[38;5;81m'
+      C_GREEN=$'\033[32m'
+      C_YELLOW=$'\033[33m'
+      C_RED=$'\033[31m'
+      C_FETCH=$'\033[36m'
+      C_SPIN=$'\033[1;36m'
+    fi
+
+    _usage_clear_status() {
+      if [ -t 2 ]; then
+        printf '\r\033[K' >&2
+      fi
+    }
+
     _usage_cleanup() {
+      _usage_clear_status
       [ -n "$pid_c" ] && kill "$pid_c" 2>/dev/null || true
       [ -n "$pid_a" ] && kill "$pid_a" 2>/dev/null || true
       _usage_kill_sock "$sock_c"
@@ -222,15 +267,127 @@ usage() {
     }
     trap _usage_cleanup EXIT INT TERM
 
+    _usage_colorize_line() {
+      local line="$1" accent="$2"
+      local accent_c="$C_CLAUDE"
+      [ "$accent" = "agy" ] && accent_c="$C_AGY"
+
+      if [ "$use_color_out" -eq 0 ]; then
+        printf '%s' "$line"
+        return
+      fi
+      if [ -z "$line" ]; then
+        return
+      fi
+      if [[ "$line" =~ ^─ ]]; then
+        printf '%s%s%s' "$C_DIM" "$line" "$C_RESET"
+        return
+      fi
+      if [[ "$line" =~ ^Claude[[:space:]]*$ || "$line" =~ ^Antigravity[[:space:]]*$ ]]; then
+        printf '%s%s%s%s' "$C_BOLD" "$accent_c" "$line" "$C_RESET"
+        return
+      fi
+      if [[ "$line" == Error* || "$line" == "(Could"* ]]; then
+        printf '%s%s%s' "$C_RED" "$line" "$C_RESET"
+        return
+      fi
+      if [[ "$line" == Credits* ]]; then
+        printf '%s%s%s' "$C_DIM" "$line" "$C_RESET"
+        return
+      fi
+      if [[ "$line" =~ ^(Week|Session|5-hour)[[:space:]]+([█░]+)[[:space:]]+([0-9]+)%(.*)$ ]]; then
+        local label="$match[1]" bar="$match[2]" pct="$match[3]" rest="$match[4]"
+        local level="$C_GREEN"
+        if (( pct < 20 )); then
+          level="$C_RED"
+        elif (( pct < 50 )); then
+          level="$C_YELLOW"
+        fi
+        local filled="${bar%%░*}"
+        local empty="${bar#"$filled"}"
+        local meta="" pad=""
+        if [[ "$rest" =~ ^(  · .*[^[:space:]])([[:space:]]*)$ ]]; then
+          meta="$match[1]"
+          pad="$match[2]"
+        else
+          pad="$rest"
+        fi
+        printf '%s%-8s%s %s%s%s%s%s %3d%%%s%s%s%s' \
+          "$C_DIM" "$label" "$C_RESET" \
+          "$level" "$filled" "$C_DIM" "$empty" "$C_RESET" \
+          "$pct" \
+          "$C_DIM" "$meta" "$C_RESET" "$pad"
+        return
+      fi
+      if [[ "$line" =~ ^(Gemini|Claude\ \&\ GPT)[[:space:]]*$ ]]; then
+        printf '%s%s%s%s' "$C_BOLD" "$accent_c" "$line" "$C_RESET"
+        return
+      fi
+      printf '%s%s%s' "$C_DIM" "$line" "$C_RESET"
+    }
+
+    _usage_print_card() {
+      local file="$1" title="$2" accent="$3"
+      local rule
+      rule=$(printf '─%.0s' {1..44})
+      printf ' %s\n' "$(_usage_colorize_line "$title" "$accent")"
+      printf ' %s\n' "$(_usage_colorize_line "$rule" "$accent")"
+      local line
+      while IFS= read -r line || [ -n "$line" ]; do
+        printf ' %s\n' "$(_usage_colorize_line "$line" "$accent")"
+      done < "$file"
+    }
+
+    _usage_print_columns() {
+      local left_file="$1" right_file="$2" left_title="$3" right_title="$4"
+      local width=44
+      local cols="${COLUMNS:-}"
+      if [ -z "$cols" ] && [ -t 1 ]; then
+        cols=$(tput cols 2>/dev/null || echo 80)
+      fi
+      cols="${cols:-80}"
+
+      if [ -z "$right_file" ]; then
+        local accent="claude"
+        [ "$left_title" = "Antigravity" ] && accent="agy"
+        _usage_print_card "$left_file" "$left_title" "$accent"
+        return
+      fi
+
+      if [ "$cols" -lt 96 ]; then
+        _usage_print_card "$left_file" "$left_title" "claude"
+        echo ""
+        _usage_print_card "$right_file" "$right_title" "agy"
+        return
+      fi
+
+      local rule
+      rule=$(printf '─%.0s' {1..44})
+      local -a left_lines right_lines
+      left_lines=("$left_title" "$rule" "${(@f)$(<"$left_file")}")
+      right_lines=("$right_title" "$rule" "${(@f)$(<"$right_file")}")
+
+      local max=${#left_lines}
+      (( ${#right_lines} > max )) && max=${#right_lines}
+
+      local i left right
+      for (( i = 1; i <= max; i++ )); do
+        left="${left_lines[i]:-}"
+        right="${right_lines[i]:-}"
+        printf ' %s  %s\n' \
+          "$(_usage_colorize_line "${(mr:width:: :)left}" "claude")" \
+          "$(_usage_colorize_line "$right" "agy")"
+      done
+    }
+
     _usage_fetch_claude() {
-      echo "══ Claude Code ══════════════════════════════════════════════"
       if ! command -v claude >/dev/null 2>&1; then
-        echo "  Error: claude not found in PATH"
+        echo "Error: claude not found in PATH"
         return 1
       fi
 
       tmux -L "$sock_c" new-session -d -x 110 -y 50 -c "$probe_dir" -s c "claude --ax-screen-reader" 2>/dev/null || {
-        echo "  Error: failed to launch claude in tmux"
+        echo "Error: failed to launch claude in tmux"
         return 1
       }
 
@@ -258,7 +415,7 @@ usage() {
       done
 
       if [ "$ready" -eq 0 ]; then
-        echo "  Error: timed out waiting for Claude Code to start"
+        echo "Error: timed out waiting for Claude Code to start"
         _usage_kill_sock "$sock_c"
         return 1
       fi
@@ -303,7 +460,7 @@ usage() {
         return 0
       fi
       if [ "$loaded" -eq 0 ]; then
-        echo "  Error: timed out waiting for Claude /usage (run with --raw to inspect)"
+        echo "Error: timed out waiting for Claude /usage (run with --raw to inspect)"
         return 1
       fi
 
@@ -312,10 +469,16 @@ usage() {
           if (pct < 0) pct = 0
           if (pct > 100) pct = 100
           filled = int((pct / 100.0) * w + 0.5)
-          s = "["
+          s = ""
           for (k = 0; k < filled; k++) s = s "█"
           for (k = filled; k < w; k++) s = s "░"
-          return s "]"
+          return s
+        }
+        function shorten_reset(s) {
+          sub(/^Resets[[:space:]]+/, "", s)
+          sub(/ \(America\/Indianapolis\)/, "", s)
+          sub(/ at /, " ", s)
+          return s
         }
         {
           gsub(/^[[:space:]]+|[[:space:]]+$/, "")
@@ -323,17 +486,23 @@ usage() {
           lines[++n] = $0
         }
         END {
+          plan = ""
           for (j = 1; j <= n && j <= 8; j++) {
             if (lines[j] ~ /Claude (Pro|Max|Team|Enterprise)/ || (lines[j] ~ /·/ && lines[j] !~ /^(effort:|←)/)) {
-              printf "  %s\n", lines[j]
+              plan = lines[j]
+              sub(/ with [^·]+ · /, " · ", plan)
               break
             }
           }
+          if (plan != "") print plan
           found = 0
+          week_row = ""; session_row = ""; other_rows = ""
           for (j = 1; j <= n; j++) {
             if (lines[j] ~ /^Current /) {
               found = 1
               label = lines[j]
+              if (label ~ /^Current session/) label = "Session"
+              else if (label ~ /^Current week/) label = "Week"
               pct = ""; resets = ""
               if (j + 1 <= n && lines[j + 1] ~ /% used/) {
                 if (match(lines[j + 1], /[0-9]+(\.[0-9]+)?%/)) {
@@ -342,16 +511,22 @@ usage() {
                 j++
               }
               if (j + 1 <= n && lines[j + 1] ~ /^Resets/) {
-                resets = lines[j + 1]
+                resets = shorten_reset(lines[j + 1])
                 j++
               }
-              printf "\n  %s\n", label
+              rem = 0
               if (pct != "") {
                 rem = 100 - pct
                 if (rem < 0) rem = 0
-                printf "    %s %5.1f%% used (%.0f%% remaining)\n", bar(pct, 30), pct, rem
               }
-              if (resets != "") printf "    %s\n", resets
+              if (resets != "") {
+                row = sprintf("%-8s %s %3.0f%%  · %s", label, bar(rem + 0, 14), rem + 0, resets)
+              } else {
+                row = sprintf("%-8s %s %3.0f%%", label, bar(rem + 0, 14), rem + 0)
+              }
+              if (label == "Week") week_row = row
+              else if (label == "Session") session_row = row
+              else other_rows = other_rows row "\n"
             } else if (lines[j] == "Usage credits" && j + 1 <= n) {
               credits = lines[j + 1]
               j++
@@ -360,21 +535,31 @@ usage() {
               j++
             }
           }
-          if (!found) print "  (Could not parse usage — run with --raw to inspect)"
-          if (credits != "") printf "\n  Credits: %s\n", credits
+          if (found) {
+            print ""
+            if (session_row != "") print session_row
+            if (week_row != "") print week_row
+            printf "%s", other_rows
+          } else {
+            print "(Could not parse — try --raw)"
+          }
+          if (credits != "") {
+            print ""
+            if (credits ~ /are off|not enabled|Usage credits are off/) print "Credits off"
+            else print credits
+          }
         }
       '
     }
 
     _usage_fetch_agy() {
-      echo "══ Antigravity (agy) ════════════════════════════════════════"
       if ! command -v agy >/dev/null 2>&1; then
-        echo "  Error: agy not found in PATH"
+        echo "Error: agy not found in PATH"
         return 1
       fi
 
       tmux -L "$sock_a" new-session -d -x 110 -y 55 -c "$probe_dir" -s a "agy" 2>/dev/null || {
-        echo "  Error: failed to launch agy in tmux"
+        echo "Error: failed to launch agy in tmux"
         return 1
       }
 
@@ -398,7 +583,7 @@ usage() {
       done
 
       if [ "$ready" -eq 0 ]; then
-        echo "  Error: timed out waiting for Antigravity CLI to start"
+        echo "Error: timed out waiting for Antigravity CLI to start"
         _usage_kill_sock "$sock_a"
         return 1
       fi
@@ -454,7 +639,7 @@ usage() {
         return 0
       fi
       if [ "$loaded" -eq 0 ]; then
-        echo "  Error: timed out waiting for Antigravity /usage (run with --raw to inspect)"
+        echo "Error: timed out waiting for Antigravity /usage (run with --raw to inspect)"
         return 1
       fi
 
@@ -466,21 +651,42 @@ usage() {
           if (pct < 0) pct = 0
           if (pct > 100) pct = 100
           filled = int((pct / 100.0) * w + 0.5)
-          s = "["
+          s = ""
           for (k = 0; k < filled; k++) s = s "█"
           for (k = filled; k < w; k++) s = s "░"
-          return s "]"
+          return s
         }
         function pretty_group(str,   words, nw, idx, w, out) {
           nw = split(tolower(str), words, /[[:space:]]+/)
           out = ""
           for (idx = 1; idx <= nw; idx++) {
             w = words[idx]
+            if (w == "models") continue
             if (w == "gpt") w = "GPT"
-            else if (w != "and") w = toupper(substr(w, 1, 1)) substr(w, 2)
+            else if (w == "and") w = "&"
+            else w = toupper(substr(w, 1, 1)) substr(w, 2)
             out = (out == "" ? w : out " " w)
           }
           return out
+        }
+        function short_limit(str) {
+          if (str ~ /Weekly/) return "Week"
+          if (str ~ /Five Hour|5[- ]?Hour|Five-Hour/) return "5-hour"
+          return str
+        }
+        function short_refresh(str) {
+          if (str ~ /^Quota available/) return ""
+          sub(/^Refreshes in /, "", str)
+          sub(/^Resets /, "", str)
+          return str
+        }
+        function flush_group() {
+          if (group_name == "") return
+          print ""
+          print group_name
+          if (short_row != "") print short_row
+          if (week_row != "") print week_row
+          group_name = ""; week_row = ""; short_row = ""
         }
         {
           gsub(/^[[:space:]]+|[[:space:]]+$/, "")
@@ -488,36 +694,58 @@ usage() {
           lines[++n] = $0
         }
         END {
+          account = ""
           for (j = 1; j <= n; j++) {
             if (lines[j] ~ /^Account:[[:space:]]*/) {
-              sub(/^Account:[[:space:]]*/, "", lines[j])
-              printf "  %s\n", lines[j]
+              account = lines[j]
+              sub(/^Account:[[:space:]]*/, "", account)
               break
             }
           }
+          if (account != "") print account
           found = 0
+          group_name = ""; week_row = ""; short_row = ""
           for (j = 1; j <= n; j++) {
             if (lines[j] ~ /^[A-Z0-9 ]+MODELS$/) {
               found = 1
-              printf "\n  %s\n", pretty_group(lines[j])
+              flush_group()
+              group_name = pretty_group(lines[j])
             } else if (lines[j] ~ /Limit Remaining/) {
-              label = lines[j]
+              label = short_limit(lines[j])
               pct = ""; refresh = ""
               if (j + 1 <= n && match(lines[j + 1], /[0-9]+(\.[0-9]+)?%/)) {
                 pct = substr(lines[j + 1], RSTART, RLENGTH - 1) + 0
                 j++
               }
               if (j + 1 <= n && lines[j + 1] ~ /^(Refreshes|Quota|Resets)/) {
-                refresh = lines[j + 1]
+                refresh = short_refresh(lines[j + 1])
                 j++
               }
-              printf "    %s\n", label
-              if (pct != "") printf "      %s %6.2f%% remaining\n", bar(pct, 30), pct
-              if (refresh != "") printf "      %s\n", refresh
+              if (pct != "") {
+                if (refresh != "") {
+                  row = sprintf("%-8s %s %3.0f%%  · %s", label, bar(pct, 14), pct, refresh)
+                } else {
+                  row = sprintf("%-8s %s %3.0f%%", label, bar(pct, 14), pct)
+                }
+                if (label == "Week") week_row = row
+                else if (label == "5-hour") short_row = row
+                else {
+                  if (week_row == "") week_row = row
+                  else short_row = (short_row == "" ? row : short_row)
+                }
+              }
             }
           }
-          if (!found) print "  (Could not parse quota — run with --raw to inspect)"
-          if (credits != "") printf "\n  %s\n", credits
+          flush_group()
+          if (!found) print "(Could not parse — try --raw)"
+          if (credits != "") {
+            print ""
+            if (credits ~ /not enabled/) print "Credits off"
+            else {
+              sub(/^Remaining AI Credits:[[:space:]]*/, "", credits)
+              print "Credits " credits
+            }
+          }
         }
       '
     }
@@ -532,17 +760,59 @@ usage() {
       pid_a=$!
     fi
 
+    local status_targets=()
+    [ "$check_claude" -eq 1 ] && status_targets+=("Claude")
+    [ "$check_agy" -eq 1 ] && status_targets+=("Antigravity")
+    local status_msg="Fetching ${(j: / :)status_targets} usage"
+    local spin_frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local spin_i=1
+
+    if [ -t 2 ]; then
+      while :; do
+        local still=0
+        [ -n "$pid_c" ] && kill -0 "$pid_c" 2>/dev/null && still=1
+        [ -n "$pid_a" ] && kill -0 "$pid_a" 2>/dev/null && still=1
+        [ "$still" -eq 0 ] && break
+        if [ "$use_color_err" -eq 1 ]; then
+          printf '\r%s%s%s %s%s%s' \
+            "$C_FETCH" "$status_msg" "$C_RESET" \
+            "$C_SPIN" "${spin_frames[spin_i]}" "$C_RESET" >&2
+        else
+          printf '\r%s %s' "$status_msg" "${spin_frames[spin_i]}" >&2
+        fi
+        spin_i=$((spin_i % ${#spin_frames[@]} + 1))
+        sleep 0.08
+      done
+      _usage_clear_status
+    else
+      if [ "$use_color_err" -eq 1 ]; then
+        printf '%s%s%s...\n' "$C_FETCH" "$status_msg" "$C_RESET" >&2
+      else
+        printf '%s...\n' "$status_msg" >&2
+      fi
+    fi
+
     [ -n "$pid_c" ] && { wait "$pid_c"; rc_c=$?; }
     [ -n "$pid_a" ] && { wait "$pid_a"; rc_a=$?; }
 
-    if [ "$check_claude" -eq 1 ]; then
-      cat "$tmpdir/claude.out"
-    fi
-    if [ "$check_claude" -eq 1 ] && [ "$check_agy" -eq 1 ]; then
-      echo ""
-    fi
-    if [ "$check_agy" -eq 1 ]; then
-      cat "$tmpdir/agy.out"
+    if [ "$raw" -eq 1 ]; then
+      if [ "$check_claude" -eq 1 ]; then
+        echo "=== Claude ==="
+        cat "$tmpdir/claude.out"
+      fi
+      if [ "$check_claude" -eq 1 ] && [ "$check_agy" -eq 1 ]; then
+        echo ""
+      fi
+      if [ "$check_agy" -eq 1 ]; then
+        echo "=== Antigravity ==="
+        cat "$tmpdir/agy.out"
+      fi
+    elif [ "$check_claude" -eq 1 ] && [ "$check_agy" -eq 1 ]; then
+      _usage_print_columns "$tmpdir/claude.out" "$tmpdir/agy.out" "Claude" "Antigravity"
+    elif [ "$check_claude" -eq 1 ]; then
+      _usage_print_columns "$tmpdir/claude.out" "" "Claude"
+    else
+      _usage_print_columns "$tmpdir/agy.out" "" "Antigravity"
     fi
 
     [ "$rc_c" -eq 0 ] && [ "$rc_a" -eq 0 ]
@@ -710,7 +980,37 @@ export NVM_DIR="$HOME/.nvm"
 export PATH="$HOME/.local/bin:$PATH"
 export ANI_CLI_DOWNLOAD_DIR="$HOME/Movies/Anime"
 
-
-
 # Added by Antigravity CLI installer
 export PATH="/home/jt/.local/bin:$PATH"
+
+# ==========================================
+# ZSH PLUGINS (autosuggestions + highlighting)
+# ==========================================
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6e6a86'
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+for _zsh_plugin in \
+  /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/local/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+do
+  if [ -r "$_zsh_plugin" ]; then
+    . "$_zsh_plugin"
+    break
+  fi
+done
+
+# Must stay near the end of .zshrc
+for _zsh_plugin in \
+  /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /usr/local/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+do
+  if [ -r "$_zsh_plugin" ]; then
+    . "$_zsh_plugin"
+    break
+  fi
+done
+unset _zsh_plugin

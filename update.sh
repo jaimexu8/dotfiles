@@ -6,18 +6,20 @@ cd "$REPO_DIR"
 
 do_pull=1
 sync_nvim=0
+sync_packages=1
 pulled_from=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-pull) do_pull=0 ;;
+    --no-packages) sync_packages=0 ;;
     --nvim) sync_nvim=1 ;;
     --pulled-from)
       pulled_from="${2:-}"
       shift
       ;;
     -h|--help)
-      echo "Usage: update.sh [--no-pull] [--nvim]"
+      echo "Usage: update.sh [--no-pull] [--no-packages] [--nvim]"
       exit 0
       ;;
     *)
@@ -39,11 +41,11 @@ if [ "$do_pull" -eq 1 ]; then
   after_rev=$(git rev-parse HEAD)
 
   if [ "$before_rev" != "$after_rev" ]; then
-    if [ "$sync_nvim" -eq 1 ]; then
-      exec "$REPO_DIR/update.sh" --no-pull --nvim --pulled-from "$before_rev"
-    else
-      exec "$REPO_DIR/update.sh" --no-pull --pulled-from "$before_rev"
-    fi
+    reexec_args="--no-pull --pulled-from $before_rev"
+    [ "$sync_nvim" -eq 1 ] && reexec_args="$reexec_args --nvim"
+    [ "$sync_packages" -eq 0 ] && reexec_args="$reexec_args --no-packages"
+    # shellcheck disable=SC2086
+    exec "$REPO_DIR/update.sh" $reexec_args
   fi
 fi
 
@@ -61,6 +63,115 @@ if [ -r /proc/version ] && grep -qiE 'microsoft|wsl' /proc/version; then
 fi
 
 os_name=$(uname -s)
+
+have_readable() {
+  for f in "$@"; do
+    [ -r "$f" ] && return 0
+  done
+  return 1
+}
+
+run_pkg() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    echo "update.sh: need root to install packages; ran: $*" >&2
+    return 1
+  fi
+}
+
+sync_shell_packages() {
+  need_eza=0
+  need_autosuggest=0
+  need_highlight=0
+
+  command -v eza >/dev/null 2>&1 || need_eza=1
+  if ! have_readable \
+    /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /usr/local/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+  then
+    need_autosuggest=1
+  fi
+  if ! have_readable \
+    /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/local/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  then
+    need_highlight=1
+  fi
+
+  if [ "$need_eza" -eq 0 ] && [ "$need_autosuggest" -eq 0 ] && [ "$need_highlight" -eq 0 ]; then
+    echo "ok      shell packages"
+    return 0
+  fi
+
+  missing=
+  [ "$need_eza" -eq 1 ] && missing="$missing eza"
+  [ "$need_autosuggest" -eq 1 ] && missing="$missing zsh-autosuggestions"
+  [ "$need_highlight" -eq 1 ] && missing="$missing zsh-syntax-highlighting"
+  echo "install missing shell packages:${missing}"
+
+  if command -v brew >/dev/null 2>&1; then
+    pkgs=
+    [ "$need_eza" -eq 1 ] && pkgs="$pkgs eza"
+    [ "$need_autosuggest" -eq 1 ] && pkgs="$pkgs zsh-autosuggestions"
+    [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
+    # shellcheck disable=SC2086
+    brew install $pkgs
+    return 0
+  fi
+
+  if command -v pacman >/dev/null 2>&1; then
+    pkgs=
+    [ "$need_eza" -eq 1 ] && pkgs="$pkgs eza"
+    [ "$need_autosuggest" -eq 1 ] && pkgs="$pkgs zsh-autosuggestions"
+    [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
+    # shellcheck disable=SC2086
+    run_pkg pacman -S --noconfirm --needed $pkgs
+    return 0
+  fi
+
+  if command -v apt-get >/dev/null 2>&1; then
+    run_pkg apt-get update -qq
+    pkgs=
+    [ "$need_autosuggest" -eq 1 ] && pkgs="$pkgs zsh-autosuggestions"
+    [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
+    if [ -n "$pkgs" ]; then
+      # shellcheck disable=SC2086
+      run_pkg apt-get install -y $pkgs
+    fi
+    if [ "$need_eza" -eq 1 ]; then
+      run_pkg apt-get install -y eza || echo "update.sh: eza unavailable via apt; ls fallback stays active"
+    fi
+    return 0
+  fi
+
+  if command -v dnf >/dev/null 2>&1; then
+    pkgs=
+    [ "$need_autosuggest" -eq 1 ] && pkgs="$pkgs zsh-autosuggestions"
+    [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
+    if [ -n "$pkgs" ]; then
+      # shellcheck disable=SC2086
+      run_pkg dnf install -y $pkgs || echo "update.sh: some zsh plugins unavailable via dnf"
+    fi
+    if [ "$need_eza" -eq 1 ]; then
+      run_pkg dnf install -y eza || echo "update.sh: eza unavailable via dnf; ls fallback stays active"
+    fi
+    return 0
+  fi
+
+  echo "update.sh: no supported package manager found for:${missing}" >&2
+  return 0
+}
+
+if [ "$sync_packages" -eq 1 ]; then
+  sync_shell_packages
+fi
 
 sync_wezterm_link() {
   target="$HOME/.config/wezterm/wezterm.lua"

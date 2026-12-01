@@ -13,7 +13,7 @@ if ! grep -qF 'brew shellenv' ~/.zprofile 2>/dev/null; then
   echo "eval \"\$($BREW shellenv)\"" >> ~/.zprofile
 fi
 
-brew install stow ripgrep neovim tree-sitter-cli python
+brew install stow ripgrep neovim tree-sitter-cli python eza zsh-autosuggestions zsh-syntax-highlighting
 brew install --cask font-hack-nerd-font font-symbols-only-nerd-font
 
 export NVM_DIR="$HOME/.nvm"

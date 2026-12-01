@@ -21,6 +21,8 @@ $SUDO dnf makecache
 $SUDO dnf groupinstall -y "Development Tools"
 $SUDO dnf install -y git zsh vim util-linux-user stow ripgrep curl tar gzip xz wl-clipboard python3 python3-pip fontconfig
 $SUDO dnf install -y google-noto-color-emoji-fonts || $SUDO dnf install -y google-noto-emoji-color-fonts
+$SUDO dnf install -y zsh-autosuggestions zsh-syntax-highlighting || true
+$SUDO dnf install -y eza || true
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')

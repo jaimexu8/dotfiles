@@ -5,7 +5,7 @@ if [ "$(id -u)" -ne 0 ]; then
   SUDO='sudo'
 fi
 
-$SUDO pacman -Syu --noconfirm --needed git zsh vim stow ripgrep curl tar base-devel wl-clipboard python python-pynvim neovim tree-sitter-cli ttf-hack-nerd ttf-nerd-fonts-symbols-mono noto-fonts-emoji
+$SUDO pacman -Syu --noconfirm --needed git zsh vim stow ripgrep curl tar base-devel wl-clipboard python python-pynvim neovim tree-sitter-cli ttf-hack-nerd ttf-nerd-fonts-symbols-mono noto-fonts-emoji eza zsh-autosuggestions zsh-syntax-highlighting
 
 export NVM_DIR="$HOME/.nvm"
 NVM_VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest | sed 's|.*/||')
