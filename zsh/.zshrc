@@ -53,6 +53,116 @@ dotupdate() {
   source "$HOME/.zshrc"
 }
 
+_trust_claude_dir() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 - "${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/.claude.json}" "$HOME/.claude.json" "$PWD" <<'EOF' 2>/dev/null || true
+import json, os, pathlib, sys, tempfile
+cfg = pathlib.Path(sys.argv[1] or sys.argv[2])
+paths = list(dict.fromkeys([os.path.abspath(sys.argv[3]), os.path.realpath(sys.argv[3])]))
+raw = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+d = json.loads(raw) if raw.strip() else {}
+if not isinstance(d, dict):
+    d = {}
+projects = d.get("projects")
+if not isinstance(projects, dict):
+    projects = {}
+    d["projects"] = projects
+changed = False
+for p in paths:
+    entry = projects.get(p)
+    if not isinstance(entry, dict):
+        entry = {}
+        projects[p] = entry
+    if entry.get("hasTrustDialogAccepted") is not True:
+        entry["hasTrustDialogAccepted"] = True
+        changed = True
+if changed:
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    mode = cfg.stat().st_mode & 0o777 if cfg.exists() else None
+    fd, tmp = tempfile.mkstemp(prefix=cfg.name + ".", dir=str(cfg.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=2)
+            f.write("\n")
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, cfg)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+EOF
+}
+
+_trust_agy_dir() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 - "$HOME/.gemini/antigravity-cli/settings.json" "$PWD" <<'EOF' 2>/dev/null || true
+import json, os, pathlib, sys, tempfile
+cfg = pathlib.Path(sys.argv[1])
+paths = list(dict.fromkeys([os.path.abspath(sys.argv[2]), os.path.realpath(sys.argv[2])]))
+raw = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+d = json.loads(raw) if raw.strip() else {}
+if not isinstance(d, dict):
+    d = {}
+tw = d.get("trustedWorkspaces")
+if not isinstance(tw, list):
+    tw = []
+    d["trustedWorkspaces"] = tw
+changed = False
+for p in paths:
+    if p not in tw:
+        tw.append(p)
+        changed = True
+if changed:
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    mode = cfg.stat().st_mode & 0o777 if cfg.exists() else 0o600
+    fd, tmp = tempfile.mkstemp(prefix=cfg.name + ".", dir=str(cfg.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=2)
+            f.write("\n")
+        os.chmod(tmp, mode)
+        os.replace(tmp, cfg)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+EOF
+}
+
+claude() {
+  case "${1:-}" in
+    -h|--help|-v|--version|auth|doctor|mcp|plugin|plugins|update|upgrade|install|agents|logs|rm|stop|kill|purge|respawn|setup-token|import|auto-mode|gateway) ;;
+    *) _trust_claude_dir ;;
+  esac
+  command claude --dangerously-skip-permissions "$@"
+}
+
+agy() {
+  case "${1:-}" in
+    -h|--help|help|models|conversations|changelog|mcp|plugin|plugins|update|install|remote-control|mic-serve|agent|agents) ;;
+    *) _trust_agy_dir ;;
+  esac
+  command agy --dangerously-skip-permissions "$@"
+}
+
+agent() {
+  command agent --yolo --approve-mcps --trust "$@"
+}
+
+cursor-agent() {
+  command cursor-agent --yolo --approve-mcps --trust "$@"
+}
+
+cursor() {
+  if [ "${1:-}" = "agent" ]; then
+    shift
+    command cursor agent --yolo --approve-mcps --trust "$@"
+  else
+    command cursor "$@"
+  fi
+}
+
 usage() {
   (
     local check_claude=0 check_agy=0 raw=0 timeout_s=20

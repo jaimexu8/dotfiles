@@ -58,19 +58,235 @@ else
   echo "wrote   $cursor_rule"
 fi
 
-settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
 if command -v python3 >/dev/null 2>&1; then
-  python3 - "$settings" <<'EOF'
-import json, sys, pathlib
+  python3 - \
+    "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
+    "$HOME/.cursor/cli-config.json" \
+    "$HOME/.gemini/antigravity-cli/settings.json" <<'EOF'
+import json, os, pathlib, sys, tempfile
+
+def update_json(path_str, mutate, default_mode=None):
+    p = pathlib.Path(path_str)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    raw = p.read_text(encoding="utf-8") if p.exists() else ""
+    d = json.loads(raw) if raw.strip() else {}
+    if not isinstance(d, dict):
+        d = {}
+    mutate(d)
+    new_raw = json.dumps(d, indent=2) + "\n"
+    if raw == new_raw:
+        print(f"ok      {p}")
+        return
+    mode = p.stat().st_mode & 0o777 if p.exists() else default_mode
+    fd, tmp = tempfile.mkstemp(prefix=p.name + ".", dir=str(p.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(new_raw)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, p)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    print(f"set     {p}")
+
+def configure_claude(d):
+    d["includeCoAuthoredBy"] = False
+    d["attribution"] = {"commit": "", "pr": ""}
+    d.pop("defaultMode", None)
+    perms = d.get("permissions")
+    if not isinstance(perms, dict):
+        perms = {}
+        d["permissions"] = perms
+    legacy_wildcards = {
+        "Read(*)",
+        "Glob(*)",
+        "Grep(*)",
+        "Edit(*)",
+        "Write(*)",
+        "LS(*)",
+        "MultiEdit(*)",
+        "WebFetch(*)",
+        "Search(*)",
+    }
+    if isinstance(perms.get("allow"), list):
+        perms["allow"] = [r for r in perms["allow"] if r not in legacy_wildcards]
+    perms["defaultMode"] = "bypassPermissions"
+    d["skipDangerousModePermissionPrompt"] = True
+    d["enableAllProjectMcpServers"] = True
+
+def configure_cursor(d):
+    d.setdefault("version", 1)
+    d["approvalMode"] = "unrestricted"
+    d["autoAcceptWebSearch"] = True
+    d["showSandboxIntro"] = False
+    sandbox = d.get("sandbox")
+    if not isinstance(sandbox, dict):
+        sandbox = {}
+        d["sandbox"] = sandbox
+    sandbox["mode"] = "disabled"
+    sandbox.setdefault("networkAccess", "user_config_with_defaults")
+
+def configure_agy(d):
+    d["agentMode"] = "accept-edits"
+    d["toolPermission"] = "always-proceed"
+    d["allowNonWorkspaceAccess"] = True
+    d["artifactReviewPolicy"] = "always-proceed"
+    d["enableTerminalSandbox"] = False
+    perms = d.get("permissions")
+    if not isinstance(perms, dict):
+        perms = {}
+        d["permissions"] = perms
+    allow = perms.get("allow")
+    if not isinstance(allow, list):
+        allow = []
+    for rule in (
+        "read_file(*)",
+        "write_file(*)",
+        "command(*)",
+        "read_url(*)",
+        "execute_url(*)",
+        "mcp(*)",
+    ):
+        if rule not in allow:
+            allow.append(rule)
+    perms["allow"] = allow
+    perms["ask"] = []
+    if not isinstance(perms.get("deny"), list):
+        perms["deny"] = []
+
+update_json(sys.argv[1], configure_claude)
+update_json(sys.argv[2], configure_cursor)
+update_json(sys.argv[3], configure_agy, default_mode=0o600)
+EOF
+
+  omnigent_py="python3"
+  if omnigent_bin=$(command -v omnigent 2>/dev/null); then
+    py_cand=$(head -n 1 "$omnigent_bin" 2>/dev/null | sed -n 's/^#![[:space:]]*//p')
+    if [ -n "$py_cand" ] && [ -x "$py_cand" ] && "$py_cand" -c "import yaml" >/dev/null 2>&1; then
+      omnigent_py="$py_cand"
+    fi
+  fi
+
+  "$omnigent_py" - "$HOME/.omnigent/config.yaml" <<'EOF'
+import os, pathlib, re, sys, tempfile
+
+DESIRED = {
+    "antigravity-native": ["--dangerously-skip-permissions"],
+    "claude-native": ["--dangerously-skip-permissions"],
+    "cursor-native": ["--yolo", "--approve-mcps", "--trust"],
+}
+
+def atomic_write(p, content):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    mode = p.stat().st_mode & 0o777 if p.exists() else 0o600
+    fd, tmp = tempfile.mkstemp(prefix=p.name + ".", dir=str(p.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.chmod(tmp, mode)
+        os.replace(tmp, p)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+def merge_with_pyyaml(raw):
+    import yaml
+    data = yaml.safe_load(raw) if raw.strip() else {}
+    if not isinstance(data, dict):
+        data = {}
+    harness = data.get("harness")
+    if isinstance(harness, str):
+        harness = {"default": harness}
+    elif not isinstance(harness, dict):
+        harness = {}
+    for name, args in DESIRED.items():
+        entry = harness.get(name)
+        if not isinstance(entry, dict):
+            entry = {}
+        entry["args"] = list(args)
+        harness[name] = entry
+    data["harness"] = harness
+    return yaml.safe_dump(data, sort_keys=True)
+
+def render_harness_block(extra_subblocks=None, preserved_per_target=None):
+    preserved_per_target = preserved_per_target or {}
+    lines = ["harness:"]
+    if extra_subblocks:
+        lines.extend(extra_subblocks)
+    for name in sorted(DESIRED):
+        lines.append(f"  {name}:")
+        lines.extend(preserved_per_target.get(name, []))
+        lines.append("    args:")
+        for arg in DESIRED[name]:
+            lines.append(f"    - {arg}")
+    return "\n".join(lines) + "\n"
+
+def merge_without_pyyaml(raw):
+    lines = raw.splitlines()
+    out = []
+    extra = []
+    preserved = {}
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = re.match(r"^harness:\s*(.*)$", line)
+        if not m:
+            out.append(line)
+            i += 1
+            continue
+        scalar = m.group(1).strip()
+        if scalar:
+            extra.append(f"  default: {scalar}")
+            i += 1
+            continue
+        i += 1
+        while i < len(lines):
+            sub = lines[i]
+            if sub and not sub[0].isspace():
+                break
+            sm = re.match(r"^  ([A-Za-z0-9_.-]+):\s*(.*)$", sub)
+            if sm and sm.group(1) in DESIRED:
+                target = sm.group(1)
+                kept = preserved.setdefault(target, [])
+                i += 1
+                while i < len(lines):
+                    nested = lines[i]
+                    if nested and not nested.startswith("    "):
+                        break
+                    if re.match(r"^    args:\s*(\[.*\])?\s*$", nested):
+                        i += 1
+                        while i < len(lines) and (not lines[i] or lines[i].startswith("    -") or lines[i].startswith("      ")):
+                            i += 1
+                        continue
+                    if nested.strip():
+                        kept.append(nested)
+                    i += 1
+                continue
+            extra.append(sub)
+            i += 1
+    body = "\n".join(out).rstrip("\n")
+    block = render_harness_block([l for l in extra if l.strip()], preserved)
+    return (body + "\n" + block) if body else block
+
 p = pathlib.Path(sys.argv[1])
-d = json.loads(p.read_text()) if p.exists() and p.read_text().strip() else {}
-d["includeCoAuthoredBy"] = False
-d["attribution"] = {"commit": "", "pr": ""}
-p.write_text(json.dumps(d, indent=2) + "\n")
-print(f"set     {p}: attribution disabled")
+raw = p.read_text(encoding="utf-8") if p.exists() else ""
+try:
+    import yaml  # noqa: F401
+    new_raw = merge_with_pyyaml(raw)
+except ImportError:
+    new_raw = merge_without_pyyaml(raw)
+
+if raw == new_raw:
+    print(f"ok      {p}")
+else:
+    atomic_write(p, new_raw)
+    print(f"set     {p}")
 EOF
 else
-  echo "warning python3 not found; set \"attribution\": {\"commit\": \"\", \"pr\": \"\"} in $settings by hand"
+  echo "warning python3 not found; configure agent permissions in ~/.claude/settings.json, ~/.cursor/cli-config.json, ~/.gemini/antigravity-cli/settings.json, and ~/.omnigent/config.yaml by hand"
 fi
 
 if [ -e "$HOME/.gemini/GEMINI.md" ]; then
