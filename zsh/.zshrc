@@ -1003,6 +1003,14 @@ for line in sys.stdin:
   )
 }
 
+tokens() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "tokens: python3 is required" >&2
+    return 1
+  fi
+  python3 "$HOME/dotfiles/tokens/token_tracker.py" "$@"
+}
+
 # ==========================================
 # SSHFS HELPERS
 # ==========================================

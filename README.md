@@ -7,6 +7,7 @@
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
+- tokens/ - Cross-machine AI token usage tracker (SQLite ledger on `moth`, background sync timers)
 - vim/ - Vim config (.vimrc)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
 - zsh/ - Zsh config (prompt, aliases, `dotupdate`, `usage`, mounts)
@@ -46,6 +47,7 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 - **Listings**: `ls` / `ll` / `la` / `lt` use `eza` when installed (falls back to system `ls`)
 - **Plugins**: zsh-autosuggestions + zsh-syntax-highlighting when present
 - **`usage`**: side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
+- **`tokens`**: cross-machine token usage hosted on `moth` (`tokens`, `tokens week`, `tokens --daily`, `tokens --models`, `tokens --machines`, `tokens import-cursor <csv>`, `tokens connect <url> [token]`, `tokens status`)
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
 - **Mounts**: `mxinu` / `uxinu` (Xinu), `mmoth` / `umoth` (moth) via sshfs
 

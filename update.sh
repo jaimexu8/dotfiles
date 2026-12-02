@@ -56,6 +56,7 @@ fi
 
 "$REPO_DIR/stow.sh"
 "$REPO_DIR/agents/link.sh"
+"$REPO_DIR/tokens/install-sync.sh"
 
 is_wsl=0
 if [ -r /proc/version ] && grep -qiE 'microsoft|wsl' /proc/version; then
