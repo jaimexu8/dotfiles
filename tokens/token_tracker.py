@@ -199,12 +199,49 @@ def ensure_server_token() -> str:
     return token
 
 
+def is_grok_bot_model(model: str | None) -> bool:
+    return bool(model) and model.strip().lower().startswith("grok-bot")
+
+
+def cursor_csv_provider_machine(model: str) -> tuple[str, str]:
+    if is_grok_bot_model(model):
+        return "grok-bot", "grok-bot"
+    return "cursor", "cursor-cloud"
+
+
+def reclassify_grok_bot_events(con: sqlite3.Connection) -> int:
+    """Move grok-bot-* rows out of provider/machine cursor into grok-bot."""
+    with con:
+        con.execute(
+            """
+            DELETE FROM usage_events
+            WHERE provider = 'cursor'
+              AND lower(model) LIKE 'grok-bot%'
+              AND EXISTS (
+                SELECT 1 FROM usage_events AS u2
+                WHERE u2.provider = 'grok-bot'
+                  AND u2.event_id = usage_events.event_id
+              )
+            """
+        )
+        cur = con.execute(
+            """
+            UPDATE usage_events
+            SET provider = 'grok-bot', machine = 'grok-bot'
+            WHERE provider = 'cursor'
+              AND lower(model) LIKE 'grok-bot%'
+            """
+        )
+        return int(cur.rowcount or 0)
+
+
 def open_db(path: Path = DB_PATH) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(path), timeout=15.0)
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA busy_timeout=10000")
     con.executescript(SCHEMA_SQL)
+    reclassify_grok_bot_events(con)
     return con
 
 
@@ -558,6 +595,7 @@ def parse_cursor_csv(path: str) -> list[dict]:
                 in_wo_cache = total_tok
 
             cost = parse_float(pick(row, "cost", "cost usd", "total cost"))
+            provider, machine = cursor_csv_provider_machine(model)
             sig_base = "|".join(
                 [
                     ts,
@@ -577,10 +615,10 @@ def parse_cursor_csv(path: str) -> list[dict]:
 
             events.append(
                 {
-                    "provider": "cursor",
+                    "provider": provider,
                     "event_id": event_id,
                     "ts_utc": ts,
-                    "machine": "cursor-cloud",
+                    "machine": machine,
                     "session_id": kind or None,
                     "model": model,
                     "source": "cursor-csv",
@@ -1025,6 +1063,7 @@ def pretty_provider(p: str) -> str:
         "claude": "Claude",
         "antigravity": "Antigravity",
         "cursor": "Cursor",
+        "grok-bot": "Grok Bot",
     }.get(p, p)
 
 
@@ -1039,6 +1078,7 @@ def ansi_palette() -> dict[str, str]:
         "claude": "\033[38;5;215m",
         "antigravity": "\033[38;5;81m",
         "cursor": "\033[38;5;183m",
+        "grok-bot": "\033[38;5;220m",
         "accent": "\033[38;5;147m",
         "cyan": "\033[38;5;116m",
         "yellow": "\033[33m",
@@ -1513,11 +1553,17 @@ def cmd_import_cursor(args) -> int:
     if not events:
         print(f"tokens: no usage rows parsed from {csv_path}", file=sys.stderr)
         return 1
+    by_provider: dict[str, int] = defaultdict(int)
+    for e in events:
+        by_provider[e["provider"]] += 1
     ok, msg = send_events_to_server(events, mname="cursor-cloud")
     if not ok:
         print(f"tokens: failed to import Cursor CSV ({msg})", file=sys.stderr)
         return 1
-    print(f"cursor: {len(events)} rows -> {msg}")
+    split = ", ".join(
+        f"{pretty_provider(p)}={n}" for p, n in sorted(by_provider.items())
+    )
+    print(f"cursor csv: {len(events)} rows ({split}) -> {msg}")
     return 0
 
 
@@ -1621,6 +1667,7 @@ def build_parser() -> argparse.ArgumentParser:
   tokens --models                 Breakdown by provider and model
   tokens --machines               Breakdown by machine with last sync time
   tokens -p antigravity --daily   Filter to one provider
+  tokens -p grok-bot              Grok Bot rows from a Cursor CSV
   tokens --since 2026-11-24 --until 2026-12-01
   tokens sync [--full]            Push local logs to moth
   tokens import-cursor file.csv   Import Cursor dashboard usage CSV
@@ -1688,7 +1735,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_rep.add_argument("--days", type=int, default=None, help="Last N days")
     p_rep.add_argument("--since", default=None, help="Start date YYYY-MM-DD (local)")
     p_rep.add_argument("--until", default=None, help="End date YYYY-MM-DD (local)")
-    p_rep.add_argument("-p", "--provider", choices=["claude", "antigravity", "cursor"])
+    p_rep.add_argument(
+        "-p",
+        "--provider",
+        choices=["claude", "antigravity", "cursor", "grok-bot"],
+    )
     p_rep.add_argument("-m", "--machine", default=None, help="Filter by machine name")
     p_rep.add_argument("--daily", action="store_true", help="Show daily breakdown")
     p_rep.add_argument("--models", action="store_true", help="Show breakdown by model")
