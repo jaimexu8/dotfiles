@@ -326,10 +326,189 @@ usage() {
       printf '%s%s%s' "$C_DIM" "$line" "$C_RESET"
     }
 
+    _usage_max_width() {
+      local file="$1" min_w="${2:-44}"
+      local max_w="$min_w" line len
+      while IFS= read -r line || [ -n "$line" ]; do
+        len=${#line}
+        (( len > max_w )) && max_w=$len
+      done < "$file"
+      printf '%d' "$max_w"
+    }
+
+    _usage_format_resets() {
+      if ! command -v python3 >/dev/null 2>&1; then
+        sed -E 's/(  · )(Resets |Refreshes in )/\1/; s/ \([^)]+\)$//; s/ at / /'
+        return
+      fi
+      python3 -c '
+import re
+import sys
+import time
+from datetime import datetime, timedelta
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTH_MAP = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
+LINE_RE = re.compile(r"^(.*\d+%\s+·\s+)(.+)$")
+REL_RE = re.compile(
+    r"^(?:(?:Refreshes|Resets)\s+in\s+)?"
+    r"(?:(?P<lt><\s*1\s*m(?:in)?)|"
+    r"(?=(?:\d+\s*[wdhms]))"
+    r"(?:(?P<w>\d+)\s*w\s*)?"
+    r"(?:(?P<d>\d+)\s*d\s*)?"
+    r"(?:(?P<h>\d+)\s*h\s*)?"
+    r"(?:(?P<m>\d+)\s*m\s*)?"
+    r"(?:(?P<s>\d+)\s*s\s*)?)$",
+    re.IGNORECASE,
+)
+ABS_RE = re.compile(
+    r"^(?:(?:Resets|Refreshes)\s+)?"
+    r"(?:(?P<mon>[A-Za-z]+)\s+(?P<day>\d{1,2})(?:,?\s+(?P<year>\d{4}))?(?:,?\s+at\s+|,\s*|\s+))?"
+    r"(?P<hour>\d{1,2})(?::(?P<min>\d{2}))?\s*(?P<ampm>[ap]m)?"
+    r"(?:\s*\((?P<tz>[^)]+)\))?$",
+    re.IGNORECASE,
+)
+
+now_ts = time.time()
+now_local = datetime.fromtimestamp(now_ts)
+now_min_ts = now_local.replace(second=0, microsecond=0).timestamp()
+
+
+def fmt_duration(delta_sec):
+    if delta_sec < 60:
+        return "<1m"
+    total_mins = int((delta_sec + 30) // 60)
+    days, rem = divmod(total_mins, 1440)
+    hours, mins = divmod(rem, 60)
+    parts = []
+    if days:
+        parts.append(f"{days}d")
+    if hours:
+        parts.append(f"{hours}h")
+    if mins:
+        parts.append(f"{mins}m")
+    return " ".join(parts)
+
+
+def fmt_time(target_ts):
+    dt = datetime.fromtimestamp(target_ts)
+    h12 = dt.hour % 12 or 12
+    ampm = "am" if dt.hour < 12 else "pm"
+    t = f"{h12}:{dt.minute:02d}{ampm}"
+    if dt.date() == now_local.date():
+        return t
+    return f"{MONTHS[dt.month - 1]} {dt.day} {t}"
+
+
+def fallback_clean(raw):
+    s = re.sub(r"^(?:Resets|Refreshes in)\s+", "", raw)
+    s = re.sub(r"\s*\([^)]+\)$", "", s)
+    s = re.sub(r"\s+at\s+", " ", s)
+    return s
+
+
+def parse_and_format(raw):
+    s = raw.strip()
+    m = REL_RE.match(s)
+    if m:
+        if m.group("lt"):
+            return f"<1m ({fmt_time(now_min_ts)})"
+        secs = (
+            int(m.group("w") or 0) * 604800
+            + int(m.group("d") or 0) * 86400
+            + int(m.group("h") or 0) * 3600
+            + int(m.group("m") or 0) * 60
+            + int(m.group("s") or 0)
+        )
+        base_ts = now_ts if m.group("s") else now_min_ts
+        target_ts = base_ts + secs
+        return f"{fmt_duration(secs)} ({fmt_time(target_ts)})"
+
+    m = ABS_RE.match(s)
+    if m and (m.group("ampm") or m.group("min") is not None):
+        hour = int(m.group("hour"))
+        minute = int(m.group("min") or 0)
+        ampm = (m.group("ampm") or "").lower()
+        if minute > 59:
+            return fallback_clean(s)
+        if ampm:
+            if not (1 <= hour <= 12):
+                return fallback_clean(s)
+            hour = (0 if hour == 12 else hour) if ampm == "am" else (12 if hour == 12 else hour + 12)
+        elif hour > 23:
+            return fallback_clean(s)
+
+        tz = None
+        if m.group("tz") and ZoneInfo is not None:
+            try:
+                tz = ZoneInfo(m.group("tz").strip())
+            except Exception:
+                tz = None
+
+        now_src = datetime.fromtimestamp(now_ts, tz=tz) if tz else now_local
+
+        if m.group("mon"):
+            mon = MONTH_MAP.get(m.group("mon").lower())
+            day = int(m.group("day"))
+            if not mon:
+                return fallback_clean(s)
+            years = [int(m.group("year"))] if m.group("year") else [now_src.year, now_src.year + 1]
+            target_src = None
+            for y in years:
+                try:
+                    cand = datetime(y, mon, day, hour, minute, tzinfo=tz)
+                except ValueError:
+                    continue
+                if m.group("year") or cand >= now_src - timedelta(days=1):
+                    target_src = cand
+                    break
+            if target_src is None:
+                return fallback_clean(s)
+        else:
+            target_src = datetime(now_src.year, now_src.month, now_src.day, hour, minute, tzinfo=tz)
+            if target_src < now_src - timedelta(minutes=5):
+                next_day = now_src.date() + timedelta(days=1)
+                target_src = datetime(next_day.year, next_day.month, next_day.day, hour, minute, tzinfo=tz)
+
+        target_ts = target_src.timestamp()
+        delta_sec = target_ts - now_min_ts
+        return f"{fmt_duration(delta_sec)} ({fmt_time(target_ts)})"
+
+    return fallback_clean(s)
+
+
+for line in sys.stdin:
+    line = line.rstrip("\n")
+    m = LINE_RE.match(line)
+    if m:
+        print(f"{m.group(1)}{parse_and_format(m.group(2))}")
+    else:
+        print(line)
+'
+    }
+
     _usage_print_card() {
-      local file="$1" title="$2" accent="$3"
-      local rule
-      rule=$(printf '─%.0s' {1..44})
+      local file="$1" title="$2" accent="$3" rule_w="${4:-44}"
+      local rule="${(l:rule_w::─:)}"
       printf ' %s\n' "$(_usage_colorize_line "$title" "$accent")"
       printf ' %s\n' "$(_usage_colorize_line "$rule" "$accent")"
       local line
@@ -340,7 +519,6 @@ usage() {
 
     _usage_print_columns() {
       local left_file="$1" right_file="$2" left_title="$3" right_title="$4"
-      local width=44
       local cols="${COLUMNS:-}"
       if [ -z "$cols" ] && [ -t 1 ]; then
         cols=$(tput cols 2>/dev/null || echo 80)
@@ -350,22 +528,36 @@ usage() {
       if [ -z "$right_file" ]; then
         local accent="claude"
         [ "$left_title" = "Antigravity" ] && accent="agy"
-        _usage_print_card "$left_file" "$left_title" "$accent"
+        local card_w=$(_usage_max_width "$left_file" 44)
+        (( cols > 4 && card_w > cols - 2 )) && card_w=$((cols - 2))
+        _usage_print_card "$left_file" "$left_title" "$accent" "$card_w"
         return
       fi
 
-      if [ "$cols" -lt 96 ]; then
-        _usage_print_card "$left_file" "$left_title" "claude"
+      local left_w=$(_usage_max_width "$left_file" 44)
+      local right_w=$(_usage_max_width "$right_file" 44)
+      local max_w=$left_w
+      (( right_w > max_w )) && max_w=$right_w
+
+      if (( cols < left_w + right_w + 4 )); then
+        local stacked_w=$max_w
+        (( cols > 4 && stacked_w > cols - 2 )) && stacked_w=$((cols - 2))
+        _usage_print_card "$left_file" "$left_title" "claude" "$stacked_w"
         echo ""
-        _usage_print_card "$right_file" "$right_title" "agy"
+        _usage_print_card "$right_file" "$right_title" "agy" "$stacked_w"
         return
       fi
 
-      local rule
-      rule=$(printf '─%.0s' {1..44})
+      if (( cols >= 2 * max_w + 4 )); then
+        left_w=$max_w
+        right_w=$max_w
+      fi
+
+      local left_rule="${(l:left_w::─:)}"
+      local right_rule="${(l:right_w::─:)}"
       local -a left_lines right_lines
-      left_lines=("$left_title" "$rule" "${(@f)$(<"$left_file")}")
-      right_lines=("$right_title" "$rule" "${(@f)$(<"$right_file")}")
+      left_lines=("$left_title" "$left_rule" "${(@f)$(<"$left_file")}")
+      right_lines=("$right_title" "$right_rule" "${(@f)$(<"$right_file")}")
 
       local max=${#left_lines}
       (( ${#right_lines} > max )) && max=${#right_lines}
@@ -375,7 +567,7 @@ usage() {
         left="${left_lines[i]:-}"
         right="${right_lines[i]:-}"
         printf ' %s  %s\n' \
-          "$(_usage_colorize_line "${(mr:width:: :)left}" "claude")" \
+          "$(_usage_colorize_line "${(mr:left_w:: :)left}" "claude")" \
           "$(_usage_colorize_line "$right" "agy")"
       done
     }
@@ -474,12 +666,6 @@ usage() {
           for (k = filled; k < w; k++) s = s "░"
           return s
         }
-        function shorten_reset(s) {
-          sub(/^Resets[[:space:]]+/, "", s)
-          sub(/ \(America\/Indianapolis\)/, "", s)
-          sub(/ at /, " ", s)
-          return s
-        }
         {
           gsub(/^[[:space:]]+|[[:space:]]+$/, "")
           if ($0 == "") next
@@ -511,7 +697,7 @@ usage() {
                 j++
               }
               if (j + 1 <= n && lines[j + 1] ~ /^Resets/) {
-                resets = shorten_reset(lines[j + 1])
+                resets = lines[j + 1]
                 j++
               }
               rem = 0
@@ -549,7 +735,7 @@ usage() {
             else print credits
           }
         }
-      '
+      ' | _usage_format_resets
     }
 
     _usage_fetch_agy() {
@@ -676,8 +862,6 @@ usage() {
         }
         function short_refresh(str) {
           if (str ~ /^Quota available/) return ""
-          sub(/^Refreshes in /, "", str)
-          sub(/^Resets /, "", str)
           return str
         }
         function flush_group() {
@@ -747,7 +931,7 @@ usage() {
             }
           }
         }
-      '
+      ' | _usage_format_resets
     }
 
     local rc_c=0 rc_a=0
