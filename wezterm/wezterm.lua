@@ -397,8 +397,8 @@ local cheatsheet_action = act.InputSelector({
     { id = "prev_tab", label = "Leader + p                       Previous tab" },
     { id = "tab_num", label = "Alt+1..9 / Cmd+1..9               Switch to tab 1-9" },
     { label = "─── CLIPBOARD & SCROLLBACK ────────────────────────────────" },
-    { id = "copy", label = "Ctrl+Shift+C / Cmd+C          Copy to clipboard" },
-    { id = "paste", label = "Ctrl+Shift+V / Cmd+V          Paste from clipboard" },
+    { id = "copy", label = "Ctrl+C (sel) / Ctrl+Shift+C / Cmd+C   Copy to clipboard" },
+    { id = "paste", label = "Ctrl+V / Ctrl+Shift+V / Cmd+V         Paste from clipboard" },
     { id = "copy_mode", label = "Leader + [                   Enter Vim copy mode (scrollback)" },
     { id = "search", label = "Leader + /                   Search scrollback buffer" },
     { label = "─── LAUNCHER & UTILITIES ─────────────────────────────────" },
@@ -537,6 +537,23 @@ if is_mac then
   table.insert(config.keys, { key = "{", mods = "CMD|SHIFT", action = act.ActivateTabRelative(-1) })
   table.insert(config.keys, { key = "}", mods = "CMD|SHIFT", action = act.ActivateTabRelative(1) })
   table.insert(config.keys, { key = "n", mods = "CMD", action = act.SpawnWindow })
+else
+  table.insert(config.keys, {
+    key = "c",
+    mods = "CTRL",
+    action = wezterm.action_callback(function(window, pane)
+      local selection = window:get_selection_text_for_pane(pane)
+      if selection and selection ~= "" then
+        window:perform_action(act.CopyTo("Clipboard"), pane)
+        window:perform_action(act.ClearSelection, pane)
+      else
+        window:perform_action(act.SendKey({ key = "c", mods = "CTRL" }), pane)
+      end
+    end),
+  })
+  table.insert(config.keys, { key = "v", mods = "CTRL", action = act.PasteFrom("Clipboard") })
+  table.insert(config.keys, { key = "v", mods = "LEADER", action = act.SendKey({ key = "v", mods = "CTRL" }) })
+  table.insert(config.keys, { key = "Backspace", mods = "CTRL", action = act.SendKey({ key = "w", mods = "CTRL" }) })
 end
 
 --------------------------------------------------------------------------------

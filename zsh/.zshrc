@@ -1160,6 +1160,40 @@ zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 
 
 # ==========================================
+# KEYBINDINGS & TERMINAL FLOW CONTROL
+# ==========================================
+if [[ -t 0 ]]; then
+  stty -ixon
+fi
+
+bindkey -e
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+bindkey '^[Oc' forward-word
+bindkey '^[Od' backward-word
+bindkey '^[[1;3C' forward-word
+bindkey '^[[1;3D' backward-word
+bindkey '^[[3;5~' kill-word
+bindkey '^H' backward-kill-word
+bindkey '^[[3~' delete-char
+bindkey '^[[H' beginning-of-line
+bindkey '^[OH' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[OF' end-of-line
+
+_zsh_fg_or_undo() {
+  if (( ${#jobstates} )); then
+    zle push-input
+    BUFFER="fg"
+    zle accept-line
+  else
+    zle undo
+  fi
+}
+zle -N _zsh_fg_or_undo
+bindkey '^Z' _zsh_fg_or_undo
+
+# ==========================================
 # NVM (NODE VERSION MANAGER)
 # ==========================================
 export NVM_DIR="$HOME/.nvm"

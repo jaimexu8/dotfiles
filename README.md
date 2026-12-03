@@ -82,8 +82,9 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl + Shift + C` / `Cmd + C` | Copy to clipboard |
-| `Ctrl + Shift + V` / `Cmd + V` or `Right-Click` | Paste from clipboard |
+| `Ctrl + C` (with selection) / `Ctrl + Shift + C` / `Cmd + C` | Copy to clipboard |
+| `Ctrl + V` / `Ctrl + Shift + V` / `Cmd + V` or `Right-Click` | Paste from clipboard |
+| `Leader` + `v` | Send literal `Ctrl + V` (Windows / Linux) |
 | `Leader` + `[` | Enter Copy Mode (navigate scrollback with Vim keys) |
 | `Leader` + `/` | Search in scrollback buffer |
 | `Ctrl + Click` / `Cmd + Click` | Open hyperlink at mouse cursor |
