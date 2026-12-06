@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Cross-machine token usage ledger hosted on moth.
+"""Cross-machine token usage ledger hosted on diddy.
 
 Collects local Claude Code and Antigravity/Omnigent logs, imports Cursor
-dashboard CSV exports, and syncs/queries a central SQLite ledger on moth
-over HTTPS (via Cloudflare Tunnel from any network) or SSH (on LAN), or
-directly when running on moth itself.
+dashboard CSV exports, and syncs/queries a central SQLite ledger on diddy
+over SSH (via Tailscale from any network) or HTTPS (`tokens connect`), or
+directly when running on diddy itself.
 """
 
 import argparse
@@ -29,9 +29,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-DEFAULT_SERVER_HOST = os.environ.get("TOKEN_TRACKER_HOST", "moth")
+DEFAULT_SERVER_HOST = os.environ.get("TOKEN_TRACKER_HOST", "diddy")
 DEFAULT_SERVER_PORT = int(os.environ.get("TOKEN_TRACKER_PORT", "8787"))
-SERVER_HOSTNAMES = {"moth", "zserver"}
+SERVER_HOSTNAMES = {"diddy"}
 DATA_DIR = Path(
     os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")
 ) / "token-tracker"
@@ -1574,7 +1574,7 @@ def cmd_connect(args) -> int:
         proc = ssh_run(["show-token"], timeout=10)
         if proc.returncode != 0 or not proc.stdout.strip():
             print(
-                "tokens: pass the bearer token (run `tokens show-token` on moth to view it)",
+                "tokens: pass the bearer token (run `tokens show-token` on diddy to view it)",
                 file=sys.stderr,
             )
             return 1
@@ -1669,19 +1669,19 @@ def build_parser() -> argparse.ArgumentParser:
   tokens -p antigravity --daily   Filter to one provider
   tokens -p grok-bot              Grok Bot rows from a Cursor CSV
   tokens --since 2026-11-24 --until 2026-12-01
-  tokens sync [--full]            Push local logs to moth
+  tokens sync [--full]            Push local logs to diddy
   tokens import-cursor file.csv   Import Cursor dashboard usage CSV
   tokens connect URL [TOKEN]      Configure HTTPS endpoint for off-LAN machines
-  tokens status                   Show moth ledger status and sync times"""
+  tokens status                   Show diddy ledger status and sync times"""
     p = argparse.ArgumentParser(
         prog="tokens",
-        description="Track and query cross-machine AI token usage hosted on moth.",
+        description="Track and query cross-machine AI token usage hosted on diddy.",
         epilog=epilog,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = p.add_subparsers(dest="cmd")
 
-    p_sync = sub.add_parser("sync", help="Sync this machine's logs to moth")
+    p_sync = sub.add_parser("sync", help="Sync this machine's logs to diddy")
     p_sync.add_argument("--full", action="store_true", help="Rescan all local files")
     p_sync.add_argument("--quiet", action="store_true", help="Suppress normal output")
 
@@ -1696,20 +1696,20 @@ def build_parser() -> argparse.ArgumentParser:
         "token",
         nargs="?",
         default=None,
-        help="Bearer token from `tokens show-token` on moth (auto-fetched over SSH if omitted)",
+        help="Bearer token from `tokens show-token` on diddy (auto-fetched over SSH if omitted)",
     )
     p_conn.add_argument("--no-sync", action="store_true", help="Skip initial sync")
 
     p_stat = sub.add_parser("status", help="Show ledger status and last sync per machine")
     p_stat.add_argument("--json", action="store_true")
 
-    p_srv = sub.add_parser("serve", help="Run the HTTP API server (on moth)")
+    p_srv = sub.add_parser("serve", help="Run the HTTP API server (on diddy)")
     p_srv.add_argument("--bind", default="127.0.0.1", help="Bind address (default 127.0.0.1)")
     p_srv.add_argument(
         "--port", type=int, default=DEFAULT_SERVER_PORT, help="Port (default 8787)"
     )
 
-    sub.add_parser("show-token", help="Print the server bearer token (run on moth)")
+    sub.add_parser("show-token", help="Print the server bearer token (run on diddy)")
 
     p_ing = sub.add_parser("ingest", help=argparse.SUPPRESS)
     p_ing.add_argument("--machine", required=True)

@@ -83,7 +83,7 @@ elif [ "$os_name" = "Linux" ]; then
 
     cat > "$svc.tmp" <<EOF
 [Unit]
-Description=Sync local AI token usage logs to moth
+Description=Sync local AI token usage logs to diddy
 
 [Service]
 Type=oneshot
@@ -92,7 +92,7 @@ EOF
 
     cat > "$tmr.tmp" <<EOF
 [Unit]
-Description=Periodically sync local AI token usage logs to moth
+Description=Periodically sync local AI token usage logs to diddy
 
 [Timer]
 OnBootSec=2m
@@ -127,11 +127,11 @@ EOF
 
     role_file="${XDG_CONFIG_HOME:-$HOME/.config}/token-tracker/role"
     host_lc=$(hostname -s 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)
-    if { [ -f "$role_file" ] && [ "$(tr -d '[:space:]' < "$role_file")" = "server" ]; } || [ "$host_lc" = "moth" ] || [ "$host_lc" = "zserver" ]; then
+    if { [ -f "$role_file" ] && [ "$(tr -d '[:space:]' < "$role_file")" = "server" ]; } || [ "$host_lc" = "diddy" ]; then
       srv="$unit_dir/token-tracker-server.service"
       cat > "$srv.tmp" <<EOF
 [Unit]
-Description=Token tracker HTTP API server (moth)
+Description=Token tracker HTTP API server (diddy)
 After=network.target
 
 [Service]
