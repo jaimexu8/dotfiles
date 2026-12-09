@@ -49,7 +49,6 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 - **`usage`**: side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
 - **`tokens`**: cross-machine token usage hosted on `diddy` (`tokens`, `tokens week`, `tokens --daily`, `tokens --models`, `tokens --machines`, `tokens import-cursor <csv>`, `tokens connect <url> [token]`, `tokens status`)
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
-- **Mounts**: `mxinu` / `uxinu` (Xinu), `mmoth` / `umoth` (moth) via sshfs
 
 Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
 
