@@ -1241,8 +1241,9 @@ do
 done
 unset _zsh_plugin
 
-# >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
-fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
-# <<< grok installer <<<
+# ==========================================
+# ANI-CLI
+# ==========================================
+if [[ "$(uname -r)" == *WSL2* ]] || [[ "$(uname -s)" == Linux ]]; then
+  export ANI_CLI_PLAYER=mpv
+fi
