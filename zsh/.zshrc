@@ -9,6 +9,7 @@ fi
 # PROMPT CONFIGURATION (Rosé Pine Moon)
 # ==========================================
 setopt PROMPT_SUBST
+setopt INTERACTIVE_COMMENTS
 
 _prompt_git() {
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return
