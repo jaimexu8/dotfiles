@@ -297,23 +297,31 @@ if is_windows then
     config.default_domain = config.wsl_domains[1].name
   end
 
-  -- Windows Launch Menu with quick access to common shells
+  local win_home = wezterm.home_dir
   config.launch_menu = {
     {
       label = "PowerShell Core (pwsh)",
-      args = { "pwsh.exe", "-NoLogo" },
+      args = { "C:/Program Files/PowerShell/7/pwsh.exe", "-NoLogo" },
+      domain = { DomainName = "local" },
+      cwd = win_home,
     },
     {
       label = "Windows PowerShell",
-      args = { "powershell.exe", "-NoLogo" },
+      args = { "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe", "-NoLogo" },
+      domain = { DomainName = "local" },
+      cwd = win_home,
     },
     {
       label = "Command Prompt",
-      args = { "cmd.exe" },
+      args = { "C:/Windows/System32/cmd.exe" },
+      domain = { DomainName = "local" },
+      cwd = win_home,
     },
     {
       label = "Git Bash",
-      args = { "C:\\Program Files\\Git\\bin\\bash.exe", "-i", "-l" },
+      args = { "C:/Program Files/Git/bin/bash.exe", "-i", "-l" },
+      domain = { DomainName = "local" },
+      cwd = win_home,
     },
   }
 
