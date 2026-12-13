@@ -3,7 +3,7 @@ set -eu
 
 cd "$(dirname "$0")"
 
-PACKAGES="git nvim vim zsh ssh"
+PACKAGES="git nvim vim zsh ssh tmux"
 
 mkdir -p ~/.config ~/.ssh/sockets
 chmod 700 ~/.ssh ~/.ssh/sockets
