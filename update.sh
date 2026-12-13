@@ -56,6 +56,7 @@ fi
 
 "$REPO_DIR/stow.sh"
 "$REPO_DIR/agents/link.sh"
+"$REPO_DIR/agents/install-skills-timer.sh"
 "$REPO_DIR/tokens/install-sync.sh"
 
 is_wsl=0

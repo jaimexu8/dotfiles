@@ -1,0 +1,7 @@
+# name	git_url	path_in_repo
+# path_in_repo: "." = whole repo; "dir/..." = subdirectory; "SKILL.md" = single file;
+# comma-separated paths copy those entries from the repo root into the skill dir.
+academic-humanizer	https://github.com/AIScientists-Dev/academic-humanizer	.
+humanizer	https://github.com/blader/humanizer	SKILL.md,agents,LICENSE
+sculta	https://github.com/wrong-nebula/sculta	SKILL.md
+unslop	https://github.com/heydamir/unslop	skills/unslop

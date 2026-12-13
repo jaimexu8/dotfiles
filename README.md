@@ -2,7 +2,7 @@
 
 ## Structure
 
-- agents/ - Global instructions shared by all coding agents (Claude Code, Antigravity, Codex, Omnigent)
+- agents/ - Global instructions and shared skills for Claude Code, Cursor, Antigravity, Codex, and Omnigent (`AGENTS.md`, `skills/`, weekly upstream refresh on `diddy`)
 - caelestia/ - Caelestia shell config
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
@@ -27,10 +27,11 @@ That runs `~/dotfiles/update.sh`, which:
 
 1. `git pull --ff-only` (skip with `--no-pull` if you have local commits/work)
 2. Restows configs via `stow.sh`
-3. Refreshes agent instruction links (`agents/link.sh`)
-4. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/pacman/dnf
-5. Relinks WezTerm / Caelestia when those tools are present
-6. Optionally restores Neovim plugins (`--nvim`, or automatically when `lazy-lock.json` changed)
+3. Refreshes agent instruction + skill links (`agents/link.sh`)
+4. On `diddy`, ensures the weekly agent-skills refresh timer is installed
+5. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/pacman/dnf
+6. Relinks WezTerm / Caelestia when those tools are present
+7. Optionally restores Neovim plugins (`--nvim`, or automatically when `lazy-lock.json` changed)
 
 Useful flags:
 
@@ -52,6 +53,16 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
 
 Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
+
+## Agent skills
+
+Shared skills live in `agents/skills/` and are linked into:
+
+- `~/.agents/skills` (Omnigent + Antigravity via `~/.gemini/config/skills.json`)
+- `~/.claude/skills/<name>`
+- `~/.cursor/skills/<name>`
+
+Upstream sources are listed in `agents/skills.sources`. On `diddy`, `agent-skills-update.timer` runs `agents/update-skills.sh` weekly (Sunday ~04:30), commits changes, and pushes to `origin/main`. Run it by hand with `~/dotfiles/agents/update-skills.sh`.
 
 ## WezTerm Hotkeys
 

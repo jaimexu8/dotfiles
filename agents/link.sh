@@ -1,7 +1,9 @@
 #!/bin/sh
 set -eu
 
-SRC="$(cd "$(dirname "$0")" && pwd)/AGENTS.md"
+AGENTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC="$AGENTS_DIR/AGENTS.md"
+SKILLS_SRC="$AGENTS_DIR/skills"
 MARKER='<!-- managed by ~/dotfiles/agents/AGENTS.md'
 
 link() {
@@ -29,9 +31,71 @@ link() {
   echo "linked  $target -> $SRC"
 }
 
+# Symlink target -> desired. Replaces an existing symlink; backs up a real
+# file/dir that is not already the desired path.
+link_path() {
+  target=$1
+  desired=$2
+  mkdir -p "$(dirname "$target")"
+
+  if [ -L "$target" ]; then
+    if [ "$(readlink "$target")" = "$desired" ]; then
+      echo "ok      $target"
+      return
+    fi
+    rm "$target"
+  elif [ -e "$target" ]; then
+    if [ "$target" -ef "$desired" ]; then
+      echo "ok      $target"
+      return
+    fi
+    backup="$target.bak.$(date +%Y%m%d%H%M%S)"
+    mv "$target" "$backup"
+    echo "backup  $target -> $backup"
+  fi
+
+  ln -s "$desired" "$target"
+  echo "linked  $target -> $desired"
+}
+
+link_skills() {
+  if [ ! -d "$SKILLS_SRC" ]; then
+    echo "skip    skills (missing $SKILLS_SRC)"
+    return
+  fi
+
+  link_path "$HOME/.agents/skills" "$SKILLS_SRC"
+
+  claude_skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+  cursor_skills="$HOME/.cursor/skills"
+  mkdir -p "$claude_skills" "$cursor_skills"
+
+  for skill_dir in "$SKILLS_SRC"/*; do
+    [ -d "$skill_dir" ] || continue
+    [ -f "$skill_dir/SKILL.md" ] || continue
+    name=$(basename "$skill_dir")
+    link_path "$claude_skills/$name" "$skill_dir"
+    link_path "$cursor_skills/$name" "$skill_dir"
+  done
+
+  agy_skills_json="$HOME/.gemini/config/skills.json"
+  mkdir -p "$(dirname "$agy_skills_json")"
+  agy_tmp=$(mktemp)
+  printf '{\n  "entries": [\n    {"path": "%s"}\n  ]\n}\n' "$HOME/.agents/skills" > "$agy_tmp"
+  if [ -f "$agy_skills_json" ] && cmp -s "$agy_tmp" "$agy_skills_json"; then
+    rm -f "$agy_tmp"
+    echo "ok      $agy_skills_json"
+  else
+    mv "$agy_tmp" "$agy_skills_json"
+    echo "wrote   $agy_skills_json"
+  fi
+}
+
 link "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/CLAUDE.md"
 link "$HOME/.gemini/AGENTS.md"
 link "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+
+link_skills
 
 agy_plugin="$HOME/.gemini/config/plugins/global-rules"
 mkdir -p "$agy_plugin"
