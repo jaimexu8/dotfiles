@@ -298,32 +298,49 @@ if is_windows then
   end
 
   local win_home = wezterm.home_dir
-  config.launch_menu = {
-    {
-      label = "PowerShell Core (pwsh)",
-      args = { "C:/Program Files/PowerShell/7/pwsh.exe", "-NoLogo" },
+  local function win_exe(path)
+    local f = io.open(path, "rb")
+    if not f then
+      return nil
+    end
+    f:close()
+    return path
+  end
+  local function add_local_shell(label, path, args)
+    if not path then
+      return
+    end
+    local cmd = { path }
+    for _, arg in ipairs(args or {}) do
+      table.insert(cmd, arg)
+    end
+    table.insert(config.launch_menu, {
+      label = label,
+      args = cmd,
       domain = { DomainName = "local" },
       cwd = win_home,
-    },
-    {
-      label = "Windows PowerShell",
-      args = { "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe", "-NoLogo" },
-      domain = { DomainName = "local" },
-      cwd = win_home,
-    },
-    {
-      label = "Command Prompt",
-      args = { "C:/Windows/System32/cmd.exe" },
-      domain = { DomainName = "local" },
-      cwd = win_home,
-    },
-    {
-      label = "Git Bash",
-      args = { "C:/Program Files/Git/bin/bash.exe", "-i", "-l" },
-      domain = { DomainName = "local" },
-      cwd = win_home,
-    },
-  }
+    })
+  end
+
+  config.launch_menu = {}
+  add_local_shell(
+    "Windows PowerShell",
+    win_exe("C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"),
+    { "-NoLogo" }
+  )
+  add_local_shell("Command Prompt", win_exe("C:/Windows/System32/cmd.exe"))
+  add_local_shell(
+    "PowerShell Core (pwsh)",
+    win_exe("C:/Program Files/PowerShell/7/pwsh.exe")
+      or win_exe("C:/Program Files/PowerShell/7-preview/pwsh.exe")
+      or win_exe(win_home .. "/scoop/apps/pwsh/current/pwsh.exe"),
+    { "-NoLogo" }
+  )
+  add_local_shell(
+    "Git Bash",
+    win_exe("C:/Program Files/Git/bin/bash.exe"),
+    { "-i", "-l" }
+  )
 
   -- Automatically populate launch menu with WSL distros
   for _, domain in ipairs(config.wsl_domains) do
