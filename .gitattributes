@@ -1,1 +1,6 @@
 *.sh  text eol=lf
+*.ps1 text eol=lf
+nvim/** text eol=lf
+git/** text eol=lf
+vim/** text eol=lf
+wezterm/** text eol=lf

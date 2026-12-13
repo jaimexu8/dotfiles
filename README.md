@@ -9,6 +9,7 @@
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
 - tokens/ - Cross-machine AI token usage tracker (SQLite ledger on `diddy`, background sync timers)
 - vim/ - Vim config (.vimrc)
+- windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
 - zsh/ - Zsh config (prompt, aliases, `dotupdate`, `usage`, mounts)
 - update.sh - Pull, restow, sync agent links, and install missing shell packages
@@ -137,3 +138,14 @@ bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/ins
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-pacman.sh)"
 ```
+
+### winget (Windows, native)
+
+For the Windows side of a WSL machine. Needs Developer Mode on (or an elevated shell) for file symlinks. Clone to `%USERPROFILE%\dotfiles` and run from PowerShell. Re-running pulls, upgrades packages, and relinks, so it is also the update command.
+
+```powershell
+git clone https://github.com/jaimexu8/dotfiles $HOME\dotfiles
+powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1 [-WezTerm] [-NoPull] [-NoPackages]
+```
+
+It installs Neovim, Git, ripgrep, fd, and zig (C compiler for treesitter), and links nvim, `.gitconfig`, `.gitignore_global`, and the WezTerm config. zsh, tmux, ssh, and the other Unix-only packages are skipped.
