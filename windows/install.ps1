@@ -13,7 +13,8 @@ $packages = @(
   'Git.Git',
   'BurntSushi.ripgrep.MSVC',
   'sharkdp.fd',
-  'zig.zig'
+  'zig.zig',
+  'tree-sitter.tree-sitter-cli'
 )
 if ($WezTerm) { $packages += 'wezterm.wezterm' }
 
