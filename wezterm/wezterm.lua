@@ -286,17 +286,6 @@ if is_windows then
   -- Discover all WSL distributions installed on Windows
   config.wsl_domains = wezterm.default_wsl_domains()
 
-  -- Set WSL as the default startup domain (e.g. "WSL:Ubuntu")
-  for _, domain in ipairs(config.wsl_domains) do
-    if domain.is_default then
-      config.default_domain = domain.name
-      break
-    end
-  end
-  if not config.default_domain and #config.wsl_domains > 0 then
-    config.default_domain = config.wsl_domains[1].name
-  end
-
   local win_home = wezterm.home_dir
   local function win_exe(path)
     local f = io.open(path, "rb")
@@ -322,20 +311,20 @@ if is_windows then
     })
   end
 
+  local powershell = win_exe("C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
+  local pwsh = win_exe("C:/Program Files/PowerShell/7/pwsh.exe")
+    or win_exe("C:/Program Files/PowerShell/7-preview/pwsh.exe")
+    or win_exe(win_home .. "/scoop/apps/pwsh/current/pwsh.exe")
+
+  local default_shell = pwsh or powershell
+  if default_shell then
+    config.default_prog = { default_shell, "-NoLogo" }
+  end
+
   config.launch_menu = {}
-  add_local_shell(
-    "Windows PowerShell",
-    win_exe("C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"),
-    { "-NoLogo" }
-  )
+  add_local_shell("Windows PowerShell", powershell, { "-NoLogo" })
   add_local_shell("Command Prompt", win_exe("C:/Windows/System32/cmd.exe"))
-  add_local_shell(
-    "PowerShell Core (pwsh)",
-    win_exe("C:/Program Files/PowerShell/7/pwsh.exe")
-      or win_exe("C:/Program Files/PowerShell/7-preview/pwsh.exe")
-      or win_exe(win_home .. "/scoop/apps/pwsh/current/pwsh.exe"),
-    { "-NoLogo" }
-  )
+  add_local_shell("PowerShell Core (pwsh)", pwsh, { "-NoLogo" })
   add_local_shell(
     "Git Bash",
     win_exe("C:/Program Files/Git/bin/bash.exe"),
