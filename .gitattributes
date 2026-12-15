@@ -1,7 +1,14 @@
 *.sh  text eol=lf
 *.ps1 text eol=lf
-agents/** text eol=lf
-nvim/** text eol=lf
-git/** text eol=lf
-vim/** text eol=lf
-wezterm/** text eol=lf
+agents/** text=auto eol=lf
+nvim/** text=auto eol=lf
+git/** text=auto eol=lf
+vim/** text=auto eol=lf
+wezterm/** text=auto eol=lf
+
+*.png  binary -eol
+*.jpg  binary -eol
+*.jpeg binary -eol
+*.gif  binary -eol
+*.webp binary -eol
+*.ico  binary -eol
