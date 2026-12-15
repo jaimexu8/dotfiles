@@ -9,7 +9,7 @@
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
 - tokens/ - Cross-machine AI token usage tracker (SQLite ledger on `diddy`, background sync timers)
 - vim/ - Vim config (.vimrc)
-- windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm)
+- windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm, agent skills)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
 - zsh/ - Zsh config (prompt, aliases, `dotupdate`, `usage`, mounts)
 - update.sh - Pull, restow, sync agent links, and install missing shell packages
@@ -58,7 +58,8 @@ Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permi
 
 Shared skills live in `agents/skills/` and are linked into:
 
-- `~/.agents/skills` (Omnigent + Antigravity via `~/.gemini/config/skills.json`)
+- `~/.agents/skills` (Codex + Omnigent + Antigravity via `~/.gemini/config/skills.json`)
+- `~/.gemini/skills/<name>` (Antigravity + Gemini CLI)
 - `~/.claude/skills/<name>`
 - `~/.cursor/skills/<name>`
 
@@ -159,4 +160,4 @@ git clone https://github.com/jaimexu8/dotfiles $HOME\dotfiles
 powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1 [-WezTerm] [-NoPull] [-NoPackages]
 ```
 
-It installs Neovim, Git, ripgrep, fd, and zig (C compiler for treesitter), and links nvim, `.gitconfig`, `.gitignore_global`, and the WezTerm config. zsh, tmux, ssh, and the other Unix-only packages are skipped.
+It installs Neovim, Git, ripgrep, fd, zig (C compiler for treesitter), and tree-sitter CLI, and links nvim, `.gitconfig`, `.gitignore_global`, the WezTerm config, and shared agent skills. zsh, tmux, ssh, and the other Unix-only packages are skipped.

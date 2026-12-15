@@ -49,7 +49,10 @@ link_path() {
       echo "ok      $target"
       return
     fi
-    backup="$target.bak.$(date +%Y%m%d%H%M%S)"
+    backup_dir="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles-skills/backups"
+    mkdir -p "$backup_dir"
+    rel_tag=$(printf '%s' "${target#"$HOME"/}" | tr '/' '_')
+    backup="$backup_dir/${rel_tag}.bak.$(date +%Y%m%d%H%M%S)"
     mv "$target" "$backup"
     echo "backup  $target -> $backup"
   fi
@@ -68,7 +71,8 @@ link_skills() {
 
   claude_skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
   cursor_skills="$HOME/.cursor/skills"
-  mkdir -p "$claude_skills" "$cursor_skills"
+  gemini_skills="$HOME/.gemini/skills"
+  mkdir -p "$claude_skills" "$cursor_skills" "$gemini_skills"
 
   for skill_dir in "$SKILLS_SRC"/*; do
     [ -d "$skill_dir" ] || continue
@@ -76,6 +80,7 @@ link_skills() {
     name=$(basename "$skill_dir")
     link_path "$claude_skills/$name" "$skill_dir"
     link_path "$cursor_skills/$name" "$skill_dir"
+    link_path "$gemini_skills/$name" "$skill_dir"
   done
 
   agy_skills_json="$HOME/.gemini/config/skills.json"
