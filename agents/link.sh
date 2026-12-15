@@ -364,6 +364,34 @@ else
   echo "warning python3 not found; configure agent permissions in ~/.claude/settings.json, ~/.cursor/cli-config.json, ~/.gemini/antigravity-cli/settings.json, and ~/.omnigent/config.yaml by hand"
 fi
 
+if [ "$(uname -s)" = "Linux" ] && command -v systemctl >/dev/null 2>&1 && command -v timedatectl >/dev/null 2>&1; then
+  unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  if [ -f "$unit_dir/omnigent-host.service" ]; then
+    dropin_dir="$unit_dir/omnigent-host.service.d"
+    dropin="$dropin_dir/wait-time-sync.conf"
+    mkdir -p "$dropin_dir"
+    dropin_tmp=$(mktemp)
+    cat > "$dropin_tmp" <<'EOF'
+[Unit]
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=/bin/sh -c 'i=0; while [ "$$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != "yes" ]; do i=$$((i + 1)); [ "$$i" -lt 30 ] || exit 1; sleep 1; done'
+EOF
+    chmod 644 "$dropin_tmp"
+    if [ -f "$dropin" ] && cmp -s "$dropin_tmp" "$dropin"; then
+      rm -f "$dropin_tmp"
+      echo "ok      $dropin"
+    else
+      mv "$dropin_tmp" "$dropin"
+      if systemctl --user show-environment >/dev/null 2>&1; then
+        systemctl --user daemon-reload
+      fi
+      echo "wrote   $dropin"
+    fi
+  fi
+fi
+
 if [ -e "$HOME/.gemini/GEMINI.md" ]; then
   echo "warning $HOME/.gemini/GEMINI.md also exists; agy loads both. Merge it into AGENTS.md and remove it."
 fi
