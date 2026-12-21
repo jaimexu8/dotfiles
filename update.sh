@@ -41,7 +41,7 @@ if [ "$do_pull" -eq 1 ]; then
   after_rev=$(git rev-parse HEAD)
 
   if [ "$before_rev" != "$after_rev" ]; then
-    reexec_args="--no-pull --pulled-from $before_rev"
+    reexec_args="--no-pull"
     [ "$sync_nvim" -eq 1 ] && reexec_args="$reexec_args --nvim"
     [ "$sync_packages" -eq 0 ] && reexec_args="$reexec_args --no-packages"
     # shellcheck disable=SC2086
@@ -207,13 +207,39 @@ elif [ "$os_name" = "Linux" ]; then
   fi
 fi
 
-if [ "$sync_nvim" -eq 0 ] && [ -n "$pulled_from" ]; then
-  if git diff --name-only "$pulled_from" HEAD | grep -qx 'nvim/.config/nvim/lazy-lock.json'; then
-    sync_nvim=1
-  fi
-fi
+nvim_plugins_need_sync() {
+  lockfile="$REPO_DIR/nvim/.config/nvim/lazy-lock.json"
+  lazy_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy"
+  [ -f "$lockfile" ] || return 1
 
-if [ "$sync_nvim" -eq 1 ] && command -v nvim >/dev/null 2>&1; then
-  nvim --headless "+Lazy! restore" +qa
-  echo "synced  neovim plugins"
+  while IFS=' ' read -r name want; do
+    [ -n "$name" ] || continue
+    plugin_dir="$lazy_dir/$name"
+    [ -d "$plugin_dir/.git" ] || return 0
+    have=$(git -C "$plugin_dir" rev-parse HEAD 2>/dev/null || true)
+    [ "$have" = "$want" ] || return 0
+  done <<EOF
+$(awk '
+  /"commit"/ {
+    line = $0
+    sub(/^[[:space:]]*"/, "", line)
+    name = line
+    sub(/".*$/, "", name)
+    sub(/.*"commit"[[:space:]]*:[[:space:]]*"/, "", line)
+    commit = line
+    sub(/".*$/, "", commit)
+    if (name != "" && commit != "") print name, commit
+  }
+' "$lockfile")
+EOF
+  return 1
+}
+
+if command -v nvim >/dev/null 2>&1; then
+  if [ "$sync_nvim" -eq 1 ] || nvim_plugins_need_sync; then
+    nvim --headless "+Lazy! restore" +qa
+    echo "synced  neovim plugins"
+  else
+    echo "ok      neovim plugins"
+  fi
 fi

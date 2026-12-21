@@ -28,7 +28,7 @@ That runs `~/dotfiles/update.sh`, which:
 4. On `diddy`, ensures the weekly agent-skills refresh timer is installed
 5. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/dnf
 6. Relinks WezTerm when installed
-7. Optionally restores Neovim plugins (`--nvim`, or automatically when `lazy-lock.json` changed)
+7. Restores Neovim plugins automatically when any installed plugin drifts from `lazy-lock.json` (or force with `--nvim`)
 
 Useful flags:
 
@@ -134,13 +134,13 @@ bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/ins
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-dnf.sh)"
 ```
 
-### brew (macOS)
+### brew
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-brew.sh)"
 ```
 
-### winget (Windows, native)
+### winget
 
 For the Windows side of a WSL machine. Needs Developer Mode on (or an elevated shell) for file symlinks. Clone to `%USERPROFILE%\dotfiles` and run from PowerShell. Re-running pulls, upgrades packages, and relinks, so it is also the update command.
 
