@@ -2,7 +2,7 @@
 
 ## Structure
 
-- agents/ - Global instructions and shared skills for Claude Code, Cursor, Antigravity, Codex, and Omnigent (`AGENTS.md`, `skills/`, weekly upstream refresh on `diddy`)
+- agents/ - Global instructions and shared skills for Claude Code, Cursor, Antigravity, and Codex (`AGENTS.md`, `skills/`, weekly upstream refresh on `diddy`)
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
@@ -48,13 +48,11 @@ Useful flags:
 - **Plugins**: zsh-autosuggestions + zsh-syntax-highlighting when present
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
 
-Agent CLI permission defaults are merged into local config files by `agents/link.sh` / `dotupdate`.
+## Agents
 
-## Agent skills
+Global instructions (`AGENTS.md`) and shared skills live in `agents/` and are linked by `agents/link.sh` / `dotupdate` (which also merges CLI permission defaults into `~/.claude/settings.json`, `~/.cursor/cli-config.json`, and `~/.gemini/antigravity-cli/settings.json`):
 
-Shared skills live in `agents/skills/` and are linked into:
-
-- `~/.agents/skills` (Codex + Omnigent + Antigravity via `~/.gemini/config/skills.json`)
+- `~/.agents/skills` (Codex + Antigravity via `~/.gemini/config/skills.json`)
 - `~/.gemini/skills/<name>` (Antigravity + Gemini CLI)
 - `~/.claude/skills/<name>`
 - `~/.cursor/skills/<name>`
