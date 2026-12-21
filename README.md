@@ -8,7 +8,7 @@
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
 - windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm, agent skills)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
-- zsh/ - Zsh config (prompt, aliases, `dotupdate`, agent wrappers)
+- zsh/ - Zsh config (prompt, aliases, `dotupdate`)
 - update.sh - Pull, restow, sync agent links, and install missing shell packages
 - stow.sh - Symlink the stowed packages into `$HOME`
 
@@ -47,7 +47,7 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 - **Plugins**: zsh-autosuggestions + zsh-syntax-highlighting when present
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
 
-Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
+Agent CLI permission defaults are merged into local config files by `agents/link.sh` / `dotupdate`.
 
 ## Agent skills
 
