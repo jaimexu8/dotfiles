@@ -6,6 +6,7 @@
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
+- tmux/ - Tmux config (`.tmux.conf`)
 - windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm, agent skills)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
 - zsh/ - Zsh config (prompt, aliases, `dotupdate`)
@@ -38,7 +39,7 @@ Useful flags:
 | `--no-packages` | Skip installing shell packages |
 | `--nvim` | Force `Lazy! restore` |
 
-After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh changes. Reload WezTerm with `Cmd+R` / restart if its config changed.
+`dotupdate` reloads `~/.zshrc` automatically. Reload WezTerm with `Cmd+R` / restart if its config changed.
 
 ## Shell
 
