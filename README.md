@@ -3,15 +3,12 @@
 ## Structure
 
 - agents/ - Global instructions and shared skills for Claude Code, Cursor, Antigravity, Codex, and Omnigent (`AGENTS.md`, `skills/`, weekly upstream refresh on `diddy`)
-- caelestia/ - Caelestia shell config
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
 - ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
-- tokens/ - Cross-machine AI token usage tracker (SQLite ledger on `diddy`, background sync timers)
-- vim/ - Vim config (.vimrc)
 - windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm, agent skills)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
-- zsh/ - Zsh config (prompt, aliases, `dotupdate`, `usage`, mounts)
+- zsh/ - Zsh config (prompt, aliases, `dotupdate`, agent wrappers)
 - update.sh - Pull, restow, sync agent links, and install missing shell packages
 - stow.sh - Symlink the stowed packages into `$HOME`
 
@@ -29,8 +26,8 @@ That runs `~/dotfiles/update.sh`, which:
 2. Restows configs via `stow.sh`
 3. Refreshes agent instruction + skill links (`agents/link.sh`)
 4. On `diddy`, ensures the weekly agent-skills refresh timer is installed
-5. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/pacman/dnf
-6. Relinks WezTerm / Caelestia when those tools are present
+5. Installs any missing shell packages (`eza`, `zsh-autosuggestions`, `zsh-syntax-highlighting`) via brew/apt/dnf
+6. Relinks WezTerm when installed
 7. Optionally restores Neovim plugins (`--nvim`, or automatically when `lazy-lock.json` changed)
 
 Useful flags:
@@ -48,8 +45,6 @@ After `dotupdate`, run `source ~/.zshrc` (or open a new shell) to pick up zsh ch
 - **Prompt**: Rosé Pine Moon colors with git branch; `*` when the worktree is dirty
 - **Listings**: `ls` / `ll` / `la` / `lt` use `eza` when installed (falls back to system `ls`)
 - **Plugins**: zsh-autosuggestions + zsh-syntax-highlighting when present
-- **`usage`**: side-by-side Claude Code / Antigravity quota (`usage --claude`, `usage --agy`, `usage --raw`)
-- **`tokens`**: cross-machine token usage hosted on `diddy` (`tokens`, `tokens week`, `tokens --daily`, `tokens --models`, `tokens --machines`, `tokens import-cursor <csv>`, `tokens connect <url> [token]`, `tokens status`)
 - **`yank <file>`**: copy a file to the clipboard over SSH via OSC 52
 
 Agent CLIs (`claude`, `agy`, `agent` / `cursor-agent`) are wrapped to skip permission prompts; those defaults are also merged into local config files by `agents/link.sh` / `dotupdate`.
@@ -111,7 +106,7 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 | `Alt + Enter` | Toggle Fullscreen |
 | `Ctrl + Shift + +` / `-` / `0` | Increase / Decrease / Reset font size |
 
-## Neovim / Vim Configuration & Hotkeys
+## Neovim Configuration & Hotkeys
 
 ### Custom Shortcuts
 
@@ -127,13 +122,13 @@ Leader Key: **`Ctrl + A`** (1-second timeout. Press `Ctrl + A` twice to pass `Ct
 
 First-time setup on a machine. Afterward, keep it current with `dotupdate` (see **Updating** above).
 
-### apt (Debian, Ubuntu)
+### apt
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-apt.sh)"
 ```
 
-### dnf (Fedora, Amazon Linux 2023)
+### dnf
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-dnf.sh)"
@@ -143,12 +138,6 @@ bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/ins
 
 ```bash
 bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-brew.sh)"
-```
-
-### pacman (Arch)
-
-```bash
-bash -c "$(curl -sL https://raw.githubusercontent.com/jaimexu8/dotfiles/main/install-pacman.sh)"
 ```
 
 ### winget (Windows, native)

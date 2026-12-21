@@ -18,7 +18,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 $SUDO apt update
-$SUDO apt install -y git zsh vim stow ripgrep curl tar xz-utils ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv fontconfig fonts-noto-color-emoji zsh-autosuggestions zsh-syntax-highlighting
+$SUDO apt install -y git zsh stow ripgrep curl tar xz-utils ca-certificates build-essential wl-clipboard python3 python3-pip python3-venv fontconfig fonts-noto-color-emoji zsh-autosuggestions zsh-syntax-highlighting
 $SUDO apt install -y eza || true
 
 export NVM_DIR="$HOME/.nvm"

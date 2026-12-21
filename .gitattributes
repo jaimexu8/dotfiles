@@ -3,7 +3,6 @@
 agents/** text=auto eol=lf
 nvim/** text=auto eol=lf
 git/** text=auto eol=lf
-vim/** text=auto eol=lf
 wezterm/** text=auto eol=lf
 
 *.png  binary -eol

@@ -57,7 +57,6 @@ fi
 "$REPO_DIR/stow.sh"
 "$REPO_DIR/agents/link.sh"
 "$REPO_DIR/agents/install-skills-timer.sh"
-"$REPO_DIR/tokens/install-sync.sh"
 
 is_wsl=0
 if [ -r /proc/version ] && grep -qiE 'microsoft|wsl' /proc/version; then
@@ -125,16 +124,6 @@ sync_shell_packages() {
     [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
     # shellcheck disable=SC2086
     brew install $pkgs
-    return 0
-  fi
-
-  if command -v pacman >/dev/null 2>&1; then
-    pkgs=
-    [ "$need_eza" -eq 1 ] && pkgs="$pkgs eza"
-    [ "$need_autosuggest" -eq 1 ] && pkgs="$pkgs zsh-autosuggestions"
-    [ "$need_highlight" -eq 1 ] && pkgs="$pkgs zsh-syntax-highlighting"
-    # shellcheck disable=SC2086
-    run_pkg pacman -S --noconfirm --needed $pkgs
     return 0
   fi
 
@@ -215,10 +204,6 @@ elif [ "$os_name" = "Darwin" ]; then
 elif [ "$os_name" = "Linux" ]; then
   if command -v wezterm >/dev/null 2>&1 || [ -d "$HOME/.config/wezterm" ]; then
     sync_wezterm_link
-  fi
-  if command -v caelestia >/dev/null 2>&1 || [ -d "$HOME/.config/caelestia" ]; then
-    stow -R caelestia
-    echo "stowed  caelestia"
   fi
 fi
 

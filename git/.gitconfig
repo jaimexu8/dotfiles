@@ -51,7 +51,3 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !gh auth git-credential
-
-[safe]
-	directory = /home/jaime/xinu_remote/cs354/lab9
-	directory = /home/jaime/moth/usher

@@ -78,7 +78,7 @@ if uname == "Darwin" then
     paste = { ["+"] = "pbpaste", ["*"] = "pbpaste" },
   }
 elseif uname == "Linux" then
-  -- Arch (Wayland/Caelestia)
+  -- Wayland
   if os.getenv("WAYLAND_DISPLAY") then
     vim.g.clipboard = {
       name = "wl-clipboard",
