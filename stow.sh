@@ -18,4 +18,4 @@ for pkg in $PACKAGES; do
 done
 
 stow -R $PACKAGES
-chmod 600 ssh/.ssh/config
+chmod 600 ssh/.ssh/config ssh/.ssh/hosts

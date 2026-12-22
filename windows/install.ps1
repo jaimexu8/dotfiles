@@ -64,6 +64,8 @@ if (-not $NoPackages) {
 Set-Link (Join-Path $env:LOCALAPPDATA 'nvim') (Join-Path $repo 'nvim\.config\nvim') 'Junction'
 Set-Link (Join-Path $HOME '.gitconfig') (Join-Path $repo 'git\.gitconfig') 'SymbolicLink'
 Set-Link (Join-Path $HOME '.gitignore_global') (Join-Path $repo 'git\.gitignore_global') 'SymbolicLink'
+Set-Link (Join-Path $HOME '.ssh\config') (Join-Path $repo 'windows\ssh_config') 'SymbolicLink'
+Set-Link (Join-Path $HOME '.ssh\hosts') (Join-Path $repo 'ssh\.ssh\hosts') 'SymbolicLink'
 if ($WezTerm -or (Get-Command wezterm -ErrorAction SilentlyContinue)) {
   Set-Link (Join-Path $HOME '.wezterm.lua') (Join-Path $repo 'wezterm\wezterm.lua') 'SymbolicLink'
 }

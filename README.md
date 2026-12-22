@@ -5,7 +5,7 @@
 - agents/ - Global instructions and shared skills for Claude Code, Cursor, Antigravity, and Codex (`AGENTS.md`, `skills/`, weekly upstream refresh on `diddy`)
 - git/ - Global Git config & ignore files
 - nvim/ - Neovim (init.lua + lazy-lock.json)
-- ssh/ - SSH client config (host aliases, keepalive, connection multiplexing)
+- ssh/ - SSH client config: `hosts` (host aliases, keepalive) is shared with Windows; `config` includes it and adds connection multiplexing, which Windows OpenSSH lacks
 - tmux/ - Tmux config (`.tmux.conf`)
 - windows/ - Native Windows setup (`install.ps1`: winget packages + links for Neovim, Git, WezTerm, agent skills)
 - wezterm/ - WezTerm terminal emulator configuration (cross-platform)
@@ -148,7 +148,7 @@ git clone https://github.com/jaimexu8/dotfiles $HOME\dotfiles
 powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1 [-WezTerm] [-NoPull] [-NoPackages]
 ```
 
-It installs Neovim, Git, ripgrep, fd, zig (C compiler for treesitter), and tree-sitter CLI, and links nvim, `.gitconfig`, `.gitignore_global`, the WezTerm config, and shared agent skills. zsh, tmux, ssh, and the other Unix-only packages are skipped.
+It installs Neovim, Git, ripgrep, fd, zig (C compiler for treesitter), and tree-sitter CLI, and links nvim, `.gitconfig`, `.gitignore_global`, the SSH host aliases (`windows/ssh_config` includes `ssh/.ssh/hosts`), the WezTerm config, and shared agent skills. zsh, tmux, and the other Unix-only packages are skipped.
 
 To accept SSH over Tailscale, run `windows\sshd.ps1` once from an elevated PowerShell. It installs and starts OpenSSH Server, opens port 22 to Tailscale addresses only, sets PowerShell as the login shell, and authorizes the given key.
 
