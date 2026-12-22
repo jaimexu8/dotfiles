@@ -149,3 +149,9 @@ powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1 [-We
 ```
 
 It installs Neovim, Git, ripgrep, fd, zig (C compiler for treesitter), and tree-sitter CLI, and links nvim, `.gitconfig`, `.gitignore_global`, the WezTerm config, and shared agent skills. zsh, tmux, ssh, and the other Unix-only packages are skipped.
+
+To accept SSH over Tailscale, run `windows\sshd.ps1` once from an elevated PowerShell. It installs and starts OpenSSH Server, opens port 22 to Tailscale addresses only, sets PowerShell as the login shell, and authorizes the given key.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\sshd.ps1 -PublicKey "ssh-ed25519 AAAA... jaime"
+```
